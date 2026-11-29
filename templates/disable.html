@@ -16,66 +16,94 @@
 <body class="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center p-2">
 
     <!-- Main Container -->
-    <div class=" max-w-3xl bg-white rounded-2xl shadow-lg border border-blue-100 p-8 md:p-10 text-center">
+    
+<section class="">
+
+    <div class="max-w-3xl w-full bg-white rounded-3xl shadow-xl border border-blue-100 p-7 md:p-10 text-center">
 
         <!-- Doctor Icon -->
-        <div class="relative w-[120px] h-[120px] mx-auto mb-5 rounded-full bg-blue-100 flex items-center justify-center">
+        <div class="relative w-[90px] h-[90px] mx-auto mb-6 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center">
 
-            <span class="text-7xl">👨‍⚕️</span>
+            <span class="text-5xl">👨‍⚕️</span>
 
-            <div class="absolute -right-2 bottom-3 w-12 h-12 rounded-full bg-red-500 text-white flex items-center justify-center text-3xl font-bold border-4 border-white">
+            <div class="absolute -right-1 bottom-3 w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center text-2xl font-bold border-4 border-white">
                 ×
             </div>
 
         </div>
 
         <!-- Heading -->
-        <h1 class="text-2xl md:text-3xl font-bold text-blue-950 mb-3">
+        <h1 class="text-xl md:text-2xl font-bold text-slate-900 mb-3">
             Doctor Not Available Right Now!
         </h1>
 
-        <p class="text-md text-gray-600 mb-7">
-            We're sorry, the requested doctor is currently unavailable.
+        <p class="text-base text-slate-500 mb-8">
+            We're sorry, this doctor is currently unavailable for appointments.
         </p>
 
-        <!-- Reason Box -->
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-6 mb-5 flex items-center text-left gap-3">
+        <!-- Reason Section -->
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-5 md:p-6 mb-6 text-left">
 
-            <div class="text-3xl text-blue-600">
-                ⓘ
+            <!-- Reason Heading -->
+            <div class="flex items-center gap-3 mb-5">
+
+                <div class="h-11 w-11 rounded-xl bg-amber-100 flex items-center justify-center">
+                    <i class="fa-solid fa-circle-exclamation text-amber-600 text-xl"></i>
+                </div>
+
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800">
+                        Reason for Unavailability
+                    </h2>
+
+                    <p class="text-sm text-slate-500">
+                        Please review the following information.
+                    </p>
+                </div>
+
             </div>
 
-            <div class="border-l-2 border-blue-300 pl-5">
+            <!-- Reason List -->
+            <div class="space-y-3">
 
-                <h2 class="text-xl font-bold text-blue-950 mb-1">
-                    Reason:
-                </h2>
+                <div class="flex items-start gap-4 bg-white border border-slate-200 rounded-xl p-4">
 
-                {% for i in results %}
-                <p class="text-base md:text-md capitalize text-gray-700">
-                    {{i[1]}}
-                </p>
-                {% endfor %}
+                    <p class="p-2 font-medium text-slate-700 leading-7 ">
+                        {{data}}
+                    </p>
+
+                </div>
+
+                
 
             </div>
 
         </div>
 
         <!-- Information -->
-        <p class="text-lg text-blue-900 mb-7">
-            ◷ Please try again later or choose another doctor.
-        </p>
+        <div class="flex items-center justify-center gap-3 text-blue-800 bg-blue-50 rounded-xl p-4 mb-7">
+
+            <i class="fa-regular fa-clock text-xl"></i>
+
+            <p class="text-sm md:text-base font-medium">
+                Please try again later or choose another doctor.
+            </p>
+
+        </div>
 
         <!-- Back Button -->
-        <a href="{{ url_for('home') }}"
-           class="inline-flex items-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-lg px-9 py-4 rounded-xl transition duration-300 shadow-md">
+        <a href="{{ url_for('show') }}"
+           class="inline-flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-base px-9 py-4 rounded-xl transition duration-300 shadow-md hover:shadow-lg">
 
-            <span class="text-2xl">←</span>
+            <i class="fa-solid fa-arrow-left"></i>
             Back to Home
 
         </a>
 
     </div>
+
+</section>
+
 
 </body>
 </html>

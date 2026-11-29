@@ -413,6 +413,55 @@ def del_doctor():
         con.close()
     return render_template("afinddoctor.html",results = doctorlist)
 
+@app.route("/admin/editreason",methods=["POST","GET"])
+def edit_reason():
+    if 'admin' not in session:
+        return redirect(url_for('login'))
+    con = mysql.connector.connect(
+                                            host ='localhost',
+                                            user='root',
+                                            password ='password',
+                                            database ='doctorapplication'
+                                        )
+    cursor = con.cursor()
+    doctor_id = request.args.get("doctor_id","") or request.form.get("doctor_id","")
+    
+    try:
+        cursor.execute("select count(*) from doctor_reason where doctor_id =%s",(doctor_id,))
+        row = cursor.fetchone()
+        d_data = row[0] if row else None
+        cursor.execute("select name from doctorlist where doctor_id=%s",(doctor_id,))
+        d_name = cursor.fetchone()[0]
+        cursor.execute("select reason from doctor_reason where doctor_id =%s",(doctor_id,))
+        row_reason = cursor.fetchone()
+        reason_d = row_reason[0] if row_reason else None
+        if request.method == 'POST':
+            d_reason = request.form.get("reason","").strip()
+            
+            if not d_reason:
+                flash("please the filled the feild","error")
+                return redirect(url_for('edit_reason',doctor_id=doctor_id))
+            
+            if d_data == 0 or None :
+                cursor.execute("insert into doctor_reason (doctor_id,doctor_name,reason) values(%s,%s,%s)",(doctor_id,d_name,d_reason))
+                con.commit()
+                flash("Reason Added Successfully !","success")
+                return redirect(url_for('edit_reason',doctor_id=doctor_id))
+            
+            cursor.execute("update doctor_reason set reason = %s where doctor_id = %s",(d_reason,doctor_id))
+            con.commit()
+            flash("reason update successfully !","success")
+            return redirect(url_for('edit_reason',doctor_id=doctor_id))
+    
+    except mysql.connector.Error as e:
+        flash(f"Databse error {e}","error")
+        return redirect(url_for('edit_reason',doctor_id=doctor_id))
+        
+    finally:
+        cursor.close()
+        con.close()    
+    
+    return render_template("adreason.html",d_data=d_data,doctor_id=doctor_id,reason_d=reason_d)
         
     
 # login page
@@ -659,6 +708,13 @@ def logout():
 # this for the login page
 @app.route("/loginform",methods=["GET","POST"])
 def login_account():
+    
+    if 'admin' in session:
+        return redirect(url_for('admin_home'))
+    
+    if 'username' in session:
+        return redirect(url_for("home"))
+    
     con = mysql.connector.connect(
                    host ='localhost',
                    user='root',
@@ -921,9 +977,9 @@ def disable(doctor_id):
                database ='doctorapplication'
         )
     cursor = con.cursor()
-    cursor.execute("select * from doctor_reason where id = %s", (doctor_id,))
-    data = cursor.fetchall()
-    return render_template("disable.html",results = data)
+    cursor.execute("select reason from doctor_reason where doctor_id = %s", (doctor_id,))
+    data = cursor.fetchone()[0]
+    return render_template("disable.html",data = data)
     
 
 #  booked the doctor 
@@ -957,7 +1013,6 @@ def fillforms():
     doctor_id = request.values.get("doctor_id", "").strip()   # works for GET and POST
     con = get_connection()
     cursor = con.cursor()
-    status = 'confirmed'
     try:
         cursor.execute("select * from  doctorlist where doctor_id = %s", (doctor_id,))
         data = cursor.fetchall()
@@ -973,13 +1028,14 @@ def fillforms():
             flash("Doctor_id was not found", "error")
             return redirect(url_for("fillforms"))
         
-        img = base64.b64encode(data[0][1]).decode('utf-8') if data[0][1] else ''
-        doctor_name = data[0][2]
-        doctor_specialist = data[0][3]
+        img = data[0][1]
+        img_type = data[0][2]
+        doctor_name = data[0][3]
+        doctor_specialist = data[0][4]
+        doctor_fee = data[0][7]
+        a_date =data2[0][3]
         username = session.get("username")
-        payment = 'paid'
-        
-        
+            
         if request.method =='POST':
             fullname = request.form.get("named","").strip()
             district = request.form.get("district","").strip()
@@ -989,6 +1045,7 @@ def fillforms():
             phone = request.form.get("phone","").strip()
             email = request.form.get("email","").strip().lower() 
             fulladdress = district+" "+municipality+" "+ward
+            fulldate = a_date+" "+day
             
             # print({ "named": fullname, "district": district, "day": day,"Municipality": municipality, "ward": ward,"phone": phone, "email": email, "doctor_name": doctor_name})
             
@@ -1002,7 +1059,7 @@ def fillforms():
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
                 
             
-            if not all([fullname,username,district,municipality,ward,day,phone,email,doctor_name,status,doctor_specialist]):
+            if not all([fullname,username,district,municipality,ward,day,phone,email,doctor_name,doctor_specialist]):
                 flash("Please fill all fields", "error")
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
             
@@ -1015,7 +1072,7 @@ def fillforms():
                 flash("Enter a valid email address", "error")
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
             
-            cursor.execute("select count(*) from book_appointment where  (doctor_name =%s and day_name = %s) and status = %s",(doctor_name,day,status))
+            cursor.execute("select count(*) from book_appointment where  (doctor_name =%s and day_name = %s) and status = %s",(doctor_name,day,'confirmed'))
             
             book_seat = cursor.fetchone()[0]
             
@@ -1030,15 +1087,24 @@ def fillforms():
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
             
             
-            cursor.execute("insert into payments (username,QR_image,image_type) values (%s,%s,%s)",(username,image_data,image_type))
+            cursor.execute("INSERT INTO book_appointment  (doctor_name,specailist,fullname,address,phone,gmail,day_name,image,imagetype,username) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);",(doctor_name,doctor_specialist,fullname,fulladdress,phone,email,fulldate,img,img_type,username))
+            book_id =  cursor.lastrowid
+            print(book_id)
+            
+            cursor.execute("insert into payments (booking_id,username,QR_image,image_type,amt) values (%s,%s,%s,%s,%s)",(book_id,username,image_data,image_type,doctor_fee))
              
-            cursor.execute("INSERT INTO book_appointment  (doctor_name,specailist,fullname,address,phone,gmail,day_name,image,status,username,payment_s) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);",(doctor_name,doctor_specialist,fullname,fulladdress,phone,email,day,img,status,username,payment))
             con.commit() 
             
             return redirect(url_for("booked"))                   
     
+    except Exception as e:
+        con.rollback()
+        flash(f"Error : {e}","error")
+        return render_template("book.html",doctor_id=doctor_id,results=data2)
+        
+    
     except mysql.connector.Error as e:
-        flash("unable to connect the database","error")
+        flash(f"unable to connect the database {e}","error")
         return render_template("book.html",doctor_id=doctor_id,results=data2)
         
             
@@ -1055,7 +1121,7 @@ def booked():
 
 # this is for the myappointment of the project
 
-@app.route("/show_appointment",methods=["GET"])
+@app.route("/show_appointment",methods=["GET","POST"])
 def show_Appoint():
     if "username" not in session:
         return redirect(url_for("fhome"))
@@ -1065,75 +1131,83 @@ def show_Appoint():
            password ='password',
            database ='doctorapplication'
     )
-    cursor = con.cursor()
-    cursor.execute("SELECT * FROM book_appointment WHERE TIMESTAMP(booking_data, booking_time) >= NOW() -INTERVAL 24 HOUR AND TIMESTAMP(booking_data, booking_time) <= NOW()")
-    alldata = cursor.fetchall()
-    cursor.close()
-    con.close()
-    appointment_list = []
-    for i in alldata:
-        img = (i[10]).decode('utf-8') if i[10] else ''
-        appointment_list.append(
-            {
-                'id':i[0],
-                'doctor_name':i[1],
-                'doctor_spe':i[2],
-                'fullname':i[3],
-                'day':i[7],
-                'date':str(i[8]),
-                'time':str(i[9]),        # time and date for to store in json, otherwise error
-                'image':img,
-                'status':i[11],
-                'username':i[12]
-            }
-        )  
-    
+    try:
+        cursor = con.cursor()
+        cursor.execute("SELECT * FROM book_appointment WHERE TIMESTAMP(booking_data, booking_time) >= NOW() -INTERVAL 24 HOUR AND TIMESTAMP(booking_data, booking_time) <= NOW()")
+        alldata = cursor.fetchall()
+        appointment_list = []
+        for i in alldata:
+            img = base64.b64encode(i[10]).decode('utf-8') if i[10] else ''
+            appointment_list.append(
+                {
+                    'id':i[0],
+                    'doctor_name':i[1],
+                    'doctor_spe':i[2],
+                    'fullname':i[3],
+                    'day':i[7],
+                    'date':str(i[8]),
+                    'time':str(i[9]),        # time and date for to store in json, otherwise error
+                    'image':img,
+                    'imagetype':i[11],
+                    'status':i[12],
+                    'username':i[13]
+                }
+            )          
+        if request.method =='POST':
+                input = request.form.get("input","").strip()
+                pattern ="%"+input+"%"
+                cursor.execute("select * from book_appointment where (doctor_name like %s or fullname like %s) and TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() ",    (pattern,pattern))
+                data = cursor.fetchall()
+                data_1 = []
+                for i in data:
+                    img =base64.b64encode(i[10]).decode('utf-8') if i[10] else ''     
+                    data_1.append({
+                         'id':i[0],
+                         'doctor_name':i[1],
+                         'doctor_spe':i[2],
+                         'fullname':i[3],
+                         'day':i[7],
+                         'date':str(i[8]),
+                         'time':str(i[9]),        
+                         'image':img,
+                         'imagetype':i[11],
+                         'status':i[12],
+                         'username':i[13]
+                    })
+                
+                return render_template("myappointment.html",results = data_1)
         
-    return render_template("myappointment.html",results = appointment_list)          
+        if request.method == 'POST':
+            select_value = request.form.get("filter","").strip()
+            # session["appoint"] = {'select_v':select_value}
+            order = {
+                        "alphabet":"fullname asc",
+                        "first":"book_id asc",
+                        "last":"book_id desc"
+                    }
+            if select_value not in order:
+                return redirect(url_for("show_Appoint"))
+            
+            
+            cursor.execute(f"select * from book_appointment where TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() order by {order[select_value]}")
+            data = cursor.fetchall()
+            return render_template("myappointment.html",results = datachange(data),select_value=select_value)
+            
+        
+    except mysql.connector.Error as e:
+        print(f"databse connection {e}","error") 
+        return redirect('show_Appoint')
 
-
-# searched Appointment 
-
-@app.route("/searchAppointment",methods=["GET","POST"])
-def searched_A():
-    con = mysql.connector.connect(
-        host ='localhost',
-        user='root',
-        password ='password',
-        database ='doctorapplication'
-    )
-    cursor = con.cursor()
-    if request.method =='POST':
-        input = request.form.get("input","").strip()
-        pattern ="%"+input+"%"
-    
-  
-        cursor.execute("select * from book_appointment where (doctor_name like %s or fullname like %s) and TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() ",    (pattern,pattern))
-        data = cursor.fetchall()
+    finally:
         cursor.close()
         con.close()
-        data_1 = []
-        for i in data:
-            img =i[10].decode('utf-8') if i[10] else ''
-            data_1.append({
-                 'id':i[0],
-                 'doctor_name':i[1],
-                 'doctor_spe':i[2],
-                 'fullname':i[3],
-                 'day':i[7],
-                 'date':str(i[8]),
-                 'time':str(i[9]),        
-                 'image':img,
-                 'status':i[11],
-                 'username':i[12]
-            })
         
-        return render_template("myappointment.html",results = data_1)  
-    return render_template("myappointment.html")
+    return render_template("myappointment.html",results = appointment_list)          
+    
 
 
-@app.route("/cancel",methods=["GET","POST"])
-def cancel():
+@app.route("/view")
+def views():
     con = mysql.connector.connect(
             host ='localhost',
             user='root',
@@ -1141,22 +1215,14 @@ def cancel():
             database ='doctorapplication'
         )
     cursor = con.cursor()
-    status ='cancel'
-    if request.method == 'POST':
-        id = request.form.get("book_id","")
-        cursor.execute("update book_appointment set status =%s where book_id =%s;",(status,id))
-        con.commit()
-        cursor.close()
-        con.close()
-        return redirect(url_for("show_Appoint"))
     
-    return render_template("myappointment.html")
+    return render_template("view.html")
 
 
 def datachange(row):
     data = []
     for i in row:
-        img =i[10].decode('utf-8') if i[10] else ''
+        img = base64.b64encode(i[10]).decode('utf-8') if i[10] else ''
         data.append({
              'id':i[0],
              'doctor_name':i[1],
@@ -1166,39 +1232,11 @@ def datachange(row):
              'date':str(i[8]),
              'time':str(i[9]),        
              'image':img,
-             'status':i[11],
-             'username':i[12]
+             'imagetype':i[11],
+             'status':i[12],
+             'username':i[13]
         })
     return data    
-
-@app.route("/order",methods =["GET","POST"])
-def ordering():
-    if 'username' not in session:
-        return redirect(url_for('f_myappointment'))
-    con = mysql.connector.connect(
-                host ='localhost',
-                user='root',
-                password ='password',
-                database ='doctorapplication'
-                )
-    cursor = con.cursor()
-
-    select_value = request.form.get("filter","").strip()
-    order = {
-            "alphabet":"fullname asc",
-            "first":"book_id asc",
-            "last":"book_id desc"
-        }
-    if select_value not in order:
-            return redirect(url_for("show_Appoint"))
-    try:
-        cursor.execute(f"select * from book_appointment where TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() order by {order[select_value]}")
-        data = cursor.fetchall()
-    finally:
-        cursor.close()
-        con.close()  
-    return render_template("myappointment.html",results = datachange(data),selected=select_value)
-    
     
 if __name__ =='__main__':
     app.run(debug=True)

@@ -4,8 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>MyAppointment</title>
-
-    <script src="https://cdn.tailwindcss.com"></script>
     <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
@@ -14,7 +12,7 @@
   </head>
   <body class="m-0 overflow-x-hidden" >
     <div class="px-7 mt-4">
-      <div class="h-[80px] flex p-[10px] border shadow-md rounded-full">
+      <div class="h-[80px] flex p-[10px]  shadow-md rounded-full">
         <div class="w-[20%] flex items-center justify-center gap-3">
           <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
           <div>
@@ -58,46 +56,68 @@
             </h2></a
           >
         </div>
-      <div class="w-[18%] mt-1 pl-[60px] relative z-40 rounded-md bg-white px-2 ">
-          <button id="menubtn" class="hover:text-blue-800 flex items-center justify-center gap-1 pl-3">
-            <div class=" relative p-[6px] shadow-xl border rounded-full">
-            <div class="h-[36px] w-[36px] p-2 bg-blue-500 rounded-full flex items-center justify-center">
-          <i class="fa-solid fa-user text-white text-xl"></i>
-            </div>
-            
-            <div class=" absolute -right-1 bottom-[1px] h-[13px] w-[13px] rounded-full bg-green-500 shadow-lg shadow-green-600 ">
-            </div>
-        </div>
-            <i id="arrow"  class="fa-solid fa-sort-down"></i></button>
-          <div id="menus" class="hidden w-[200px] bg-white px-2 py-2 rounded-b-md border-b-slate-300 border-b-[2px] relative right-6" >
-            <a href="{{url_for('profile')}}" class="profile  px-3 py-2  w-full flex items-center gap-3 hover:text-white hover:rounded-md hover:bg-blue-500">
-                     <i class="fa-solid fa-user text-xl"></i>
-                    <h2 class="text-[16px]">My profile</h2>
-                </a>
-             <a href="{{url_for('history')}}" class="appointment mt-2 hover:text-white  px-3 py-2  w-full flex items-center gap-2 hover:rounded-md hover:bg-blue-500">
-                     <i class="fa-solid fa-calendar-days text-md"></i>
-                    <h2 class=" text-[16px]">Booking History</h2>
-                </a>
-                 <a href="{{url_for('passwords')}}" class="password mt-1 px-3 py-2  hover:text-white w-full flex items-center gap-3 hover:rounded-md hover:bg-blue-500">
-                     <i class="fa-solid fa-lock text-md"></i>
-                    <h2 class="text-[16px]">Change password</h2>
-                </a>
-                 <a href="{{url_for('logout')}}" class="logout mt-1 hover:text-white  px-3 py-2  w-full flex items-center gap-3 hover:bg-blue-500 hover:rounded-md ">
-                    <i class="fa-solid fa-right-from-bracket text-md"></i>
-                    <h2 class="text-[16px]">Logout</h2>
-                </a>
+      <div class="w-[20%] flex items-center justify-end relative z-40">
+      <button id="menubtn"
+        class="flex items-center gap-3 px-3 py-2 rounded-full ">
+
+        <div class="relative p-[4px] border border-blue-200 rounded-full">
+
+          <div class="h-[39px] w-[39px] bg-blue-600 rounded-full flex items-center justify-center">
+            <i class="fa-solid fa-user text-white text-lg"></i>
           </div>
+
+          <div class="absolute right-0 bottom-0 h-[12px] w-[12px] rounded-full bg-green-500 border-2 border-white">
+          </div>
+
         </div>
+
+        <i id="arrow" class="fa-solid fa-chevron-down text-slate-600 text-sm"></i>
+
+      </button>
+
+      <!-- Dropdown -->
+      <div id="menus"
+        class="hidden absolute top-[65px] right-0 bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl">
+
+        <a href="{{url_for('profile')}}"
+          class="profile px-3 py-3 w-full flex items-center gap-3 text-slate-700 hover:text-white hover:rounded-lg hover:bg-blue-600 transition">
+          <i class="fa-solid fa-user text-lg"></i>
+          <h2 class="text-[15px] font-medium">My Profile</h2>
+        </a>
+
+        <a href="{{url_for('history')}}"
+          class="appointment mt-1 px-3 py-3 w-full flex items-center gap-3 text-slate-700 hover:text-white hover:rounded-lg hover:bg-blue-600 transition">
+          <i class="fa-solid fa-calendar-days text-lg"></i>
+          <h2 class="text-[15px] font-medium">Booking History</h2>
+        </a>
+
+        <a href="{{url_for('passwords')}}"
+          class="password mt-1 px-3 py-3 w-full flex items-center gap-3 text-slate-700 hover:text-white hover:rounded-lg hover:bg-blue-600 transition">
+          <i class="fa-solid fa-lock text-lg"></i>
+          <h2 class="text-[15px] font-medium">Change Password</h2>
+        </a>
+
+        <div class="border-t border-slate-200 my-2"></div>
+
+        <a href="{{url_for('logout')}}"
+          class="logout px-3 py-3 w-full flex items-center gap-3 text-red-500 hover:text-white hover:rounded-lg hover:bg-red-500 transition">
+          <i class="fa-solid fa-right-from-bracket text-lg"></i>
+          <h2 class="text-[15px] font-medium">Logout</h2>
+        </a>
+
+      </div>
+
+    </div>
       </div>
     </div>
 
 
     <!--  hero section - 1  -->
 <section class="px-[100px] mt-11">
-  <div class="p-9 ml-1 border shadow-md rounded-xl  bg-gradient-to-r from-[#EAF4FF] via-[#DCEEFF] to-[#C5E2FF]"
+  <div class="p-9 ml-1  shadow-md rounded-xl  bg-gradient-to-r from-[#EAF4FF] via-[#DCEEFF] to-[#C5E2FF]"
    style="background-image: linear-gradient(to right, #EAF4FF, #DCEEFF, #C5E2FF);">>
     <div class=" flex items-center gap-11">
-      <form action="/searchAppointment" method="post">
+      <form action="{{url_for('show_Appoint')}}" method="post">
         <div class="p-2 flex items-center justify-center gap-10">
           <div
             class="p-3 px-[15px] bg-white border-slate-400 border-[1px] rounded-[5px] flex items-center gap-2"
@@ -119,16 +139,16 @@
         </div>
       </form>
       <div class="p-2 pt-3 pl-[15px] flex items-center justify-center">
-        <form action="/order" method="post">
+        <form action="{{url_for('show_Appoint')}}" method="post">
         <select
           name="filter"
           id=""
           onchange="this.form.submit()"
           class="appearance-none bg-white text-black text-[18px] font-semibold outline-none rounded-full cursor-pointer py-3 px-8">
           <option value="">filter</option>
-          <option value="alphabet" class=" flex items-center justify-center gap-[10px]" {% if selected == 'alphabet'%} selected {% endif %}>A to Z </option>
-          <option value="first" {% if selected =='first'%} selected {% endif %}>first booked</option>
-          <option value="last" {% if selected=='last' %} selected {%endif %} >last booked</option>
+          <option value="alphabet" class=" flex items-center justify-center gap-[10px]" {% if select_value == 'alphabet' %} selected {% endif %}>A to Z </option>
+          <option value="first" {% if select_value == 'first' %} selected {% endif %}>first booked</option>
+          <option value="last" {% if select_value == 'last' %} selected {%endif %} >last booked</option>
         </select>
         </form>
       </div>
@@ -144,13 +164,13 @@
 
 <section class="px-[100px] mt-2 ">
 
-  {% for i in results if i.status == 'confirmed' and i.username ==username %}
+  {% for i in results if i.status == 'pending' and i.username ==username %}
 
-<div class=" px-[50px] py-[30px] border shadow-md rounded-xl mt-6">
+<div class=" px-[50px] py-[30px] border border-slate-200 shadow-md rounded-xl mt-6">
 <div class="flex items-center gap-[50px]">
   <div class=" relative">
     <div class="absolute h-[30px] w-[30px] rounded-full p-2 bg-sky-600 text-white font-bold flex items-center justify-center">{{loop.index}}</div>
-<img src="data:image/png;base64,{{i.image}}" alt="" class="block shrink-0 h-[165px] w-[185px] ml-2.5 mt-1.5 rounded-md object-top object-cover">
+<img src="data:{{i.imagetype}};base64,{{i.image}}" alt="" class="block shrink-0 h-[165px] w-[185px] ml-2.5 mt-1.5 rounded-md object-top object-cover">
 </div>
 <div class="pl-2 py-2 w-[45%] ">
 
@@ -191,10 +211,8 @@
 <!-- cancel -->
 
 <div class="ml-2 p-2 flex items-center">
-  <form action="/cancel" method="post">
-    <input type="hidden" name="book_id" value="{{i.id}}" id="">
-    <button class="px-[30px] py-[10px] font-bold bg-sky-600 hover:bg-sky-800 text-white rounded-md flex items-center gap-[20px]"><span>Cancel</span> <i class="fa-solid fa-circle-xmark text-white"></i></button>
-  </form>
+    <!-- <input type="hidden" name="book_id" value="{{i.id}}" id=""> -->
+    <a href="{{url_for('views')}}" class="px-[30px] py-[10px] font-bold bg-sky-600 hover:bg-sky-800 text-white rounded-md flex items-center gap-[20px]"><span>View</span> <i class="fa-solid fa-eye text-white"></i></a>
 </div>
 </div>
 </div>

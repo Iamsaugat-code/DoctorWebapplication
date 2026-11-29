@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Edit Not Available</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/static/src/output.css" />
+  </head>
+
+  <body class="">
+    <form action="{{url_for('edit_reason')}}" method="post" class="min-h-screen">
+      <input type="hidden" name="doctor_id" id="" value="{{doctor_id}}" />
+
+      {% if d_data == 1 %}
+      <section
+        class="bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center p-4"
+      >
+        <div
+          class="max-w-3xl w-full bg-white rounded-3xl shadow-xl border border-blue-100 p-7 md:p-10 text-center"
+        >
+          <div class="mt-4">
+            <a
+              href="{{url_for('add_doctor')}}"
+              class="flex items-center gap-2 text-slate-600 hover:text-blue-700 font-semibold transition duration-200"
+            >
+              <i class="fa-solid fa-arrow-left"></i>
+              Go to Back
+            </a>
+          </div>
+
+          <!-- Doctor Icon -->
+          <div
+            class="relative w-[90px] h-[90px] mx-auto mb-6 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center"
+          >
+            <span class="text-5xl">👨‍⚕️</span>
+
+            <div
+              class="absolute -right-1 bottom-3 w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center text-2xl font-bold border-4 border-white"
+            >
+              ×
+            </div>
+          </div>
+
+          <!-- Heading -->
+          <h1 class="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+            Why Is the Doctor Unavailable?
+          </h1>
+
+          <p class="text-slate-500 text-base mb-8">
+            Write the information below to about why the doctor's current not
+            available.
+          </p>
+
+           {% with messages = get_flashed_messages(with_categories=true) %}
+                {%  for category,message in messages %}
+              <div class="text-[15px] mt-4 flex items-center justify-center gap-3
+              {{ 'text-red-500' if category == 'error' else 'text-green-600' }}">
+              <i class="fa-solid {{ 'fa-circle-exclamation' if category == 'error' else 'fa-circle-check' }}"></i>
+               {{ message }}
+               </div>
+                {% endfor %}
+                {% endwith %}
+
+          <!-- Reason Section -->
+          <div
+            class="bg-slate-50 border border-slate-200 rounded-2xl p-5 md:p-6 text-left"
+          >
+            <!-- Reason Heading -->
+            <div class="flex items-center gap-3 mb-5">
+              <div
+                class="h-11 w-11 rounded-xl bg-amber-100 flex items-center justify-center"
+              >
+                <i
+                  class="fa-solid fa-circle-exclamation text-amber-600 text-xl"
+                ></i>
+              </div>
+
+              <div>
+                <h2 class="text-lg font-bold text-slate-800">
+                  Reason for Unavailability
+                </h2>
+
+                <p class="text-sm text-slate-500">
+                  Details about the doctor's current status
+                </p>
+              </div>
+            </div>
+
+            <!-- Reason Textarea -->
+            <div class="ml-0 md:ml-14">
+              <textarea
+                name="reason"
+                id="reason"
+                rows="2"
+                required 
+                class="w-full resize-none bg-white text-left text-slate-700 text-base leading-7 p-4 outline-none border-[2px] border-slate-200 rounded-xl shadow-sm"
+              >{{reason_d}}</textarea>
+            </div>
+          </div>
+
+          <!-- Information -->
+          <div
+            class="mt-6 flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-xl p-4 text-left"
+          >
+            <i class="fa-regular fa-clock text-blue-600 text-xl"></i>
+
+            <p class="text-sm md:text-base text-blue-900 font-medium">
+              Please check again later or consider choosing another available
+              doctor.
+            </p>
+          </div>
+
+          <!-- Bottom Button -->
+          <div class="mt-8">
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[20px] px-12 py-2 rounded-xl transition duration-300 shadow-md hover:shadow-lg"
+            >
+            <i class="fa-solid fa-floppy-disk"></i>
+              <span>Save</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      {% else %}
+      <section
+        class="bg-gradient-to-br from-blue-50 via-white to-blue-100 flex items-center justify-center p-4"
+      >
+        <div
+          class="max-w-3xl w-full bg-white rounded-3xl shadow-xl border border-blue-100 p-7 md:p-10 text-center"
+        >
+          <div class="mt-4">
+            <a
+              href="{{url_for('add_doctor')}}"
+              class="flex items-center gap-2 text-slate-600 hover:text-blue-700 font-semibold transition duration-200"
+            >
+              <i class="fa-solid fa-arrow-left"></i>
+              Go to Back
+            </a>
+          </div>
+
+          <!-- Doctor Icon -->
+          <div
+            class="relative w-[90px] h-[90px] mx-auto mb-6 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center"
+          >
+            <span class="text-5xl">👨‍⚕️</span>
+
+            <div
+              class="absolute -right-1 bottom-3 w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center text-2xl font-bold border-4 border-white"
+            >
+              ×
+            </div>
+          </div>
+
+          <!-- Heading -->
+          <h1 class="text-xl md:text-2xl font-bold text-slate-900 mb-3">
+            Why Is the Doctor Unavailable?
+          </h1>
+
+          <p class="text-slate-500 text-base mb-8">
+            Write the information below to about why the doctor's current not
+            available.
+          </p>
+
+          <!-- Reason Section -->
+          <div
+            class="bg-slate-50 border border-slate-200 rounded-2xl p-5 md:p-6 text-left"
+          >
+            <!-- Reason Heading -->
+            <div class="flex items-center gap-3 mb-5">
+              <div
+                class="h-11 w-11 rounded-xl bg-amber-100 flex items-center justify-center"
+              >
+                <i
+                  class="fa-solid fa-circle-exclamation text-amber-600 text-xl"
+                ></i>
+              </div>
+
+              <div>
+                <h2 class="text-lg font-bold text-slate-800">
+                  Reason for Unavailability
+                </h2>
+
+                <p class="text-sm text-slate-500">
+                  Details about the doctor's current status
+                </p>
+              </div>
+            </div>
+
+            <!-- Reason Textarea -->
+            <div class="ml-0 md:ml-14">
+              <textarea
+                name="reason"
+                id="reason"
+                required
+                rows="2"
+                class="w-full resize-none bg-white text-left text-slate-700 text-base leading-7 p-4 outline-none border border-slate-200 rounded-xl shadow-sm"
+              ></textarea>
+            </div>
+          </div>
+
+          <!-- Information -->
+          <div
+            class="mt-6 flex items-center gap-3 bg-blue-50 border border-blue-100 rounded-xl p-4 text-left"
+          >
+            <i class="fa-regular fa-clock text-blue-600 text-xl"></i>
+
+            <p class="text-sm md:text-base text-blue-900 font-medium">
+              Please check again later or consider choosing another available
+              doctor.
+            </p>
+          </div>
+
+          <!-- Bottom Button -->
+          <div class="mt-8">
+            <button
+              type="submit"
+              class="inline-flex items-center justify-center gap-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-[20px] px-12 py-2 rounded-xl transition duration-300 shadow-md hover:shadow-lg"
+            >
+            <i class="fa-solid fa-floppy-disk"></i>
+              <span>Save</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+
+      {% endif %}
+
+    </form>
+  </body>
+</html>

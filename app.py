@@ -30,14 +30,13 @@ def user_detect():
     username = session.get("username")
     admin = session.get("admin")
     try:
-        cursor.execute("select * from useraccount where username =%s",(username,))
-        data = cursor.fetchone()
+        cursor.execute("select book_id,reason,views from feedback where username =%s",(username,))
+        data = cursor.fetchall()
     finally:
         cursor.close()
         con.close()
-    if data is None:
-        return {"current_user":"none"}
-    return {"current_user":data[1],"username":username,"current_admin":admin}
+   
+    return {"listofdata":data,"username":username}
 
 # this is relate to the none user page 
 # front Home 
@@ -125,6 +124,15 @@ def gotologin():
     return render_template("notallowed.html")
 
 # admin relate worked
+
+@app.route("/admin/about")
+def admin_about():
+    if 'admin'  not in session:
+        return redirect(url_for('login'))
+    
+    return render_template("aabout.html")
+        
+
 @app.route("/adminHome")
 def admin_home():
     if 'admin' not in session:
@@ -582,14 +590,14 @@ def admin_reject():
             username = request.form.get("username","").strip()
             fullname = request.form.get("fullname","").strip()
             feedback = request.form.get("reason","").strip()
-            reason = f"{fullname} request is Rejected "
+            reason = f"{fullname} request is rejected "
             
             
             if not all([book_id,username,fullname,feedback]):
                 print(f"data is not available","error")
                 return redirect(url_for('admin_approve'))
             
-            status = 'confirmed'
+            status = 'rejected'
                         
             cursor.execute("update book_appointment set status =%s where book_id =%s",(status,book_id))
                         
@@ -766,11 +774,11 @@ def history():
     username = session.get("username")
     
     try:
-        cursor.execute("SELECT COUNT(*) FROM book_appointment where username =%s ",(username,))
+        cursor.execute("SELECT COUNT(*) FROM book_appointment where views =%s and username=%s ",('show',username))
         total = cursor.fetchone()[0]
         cursor.execute("select COUNT(*) FROM book_appointment where status =%s and username =%s ",('confirmed',username,))
         t_complete = cursor.fetchone()[0]
-        cursor.execute("select COUNT(*) FROM book_appointment where status =%s and username =%s ",('cancel',username))
+        cursor.execute("select COUNT(*) FROM book_appointment where status =%s and username =%s ",('rejected',username))
         cancel_t = cursor.fetchone()[0]
         
         page = request.args.get("page",1,type=int)
@@ -793,8 +801,8 @@ def history():
 
 
 ## delete history data
-@app.route("/deletehistory",methods=["GET","POST"])
-def deleteHistory():
+@app.route("/deletehistory/<int:book_id>",methods=["GET","POST"])
+def deleteHistory(book_id):
     con = mysql.connector.connect(
                                    host ='localhost',
                                    user='root',
@@ -802,23 +810,18 @@ def deleteHistory():
                                    database ='doctorapplication'
                             )
     cursor = con.cursor()
-    try:
-        if request.method =="POST":
-            booked_id = request.form.get("book_id","").strip()
-            
-            if not booked_id:
-                flash("Booked_id is not avaialable","error")
-                return redirect(url_for("deleteHistory"))
-            
-            cursor.execute("delete from book_appointment where book_id = %s",(booked_id,))
-            con.commit()
-            return redirect(url_for('history'))
+    try:   
+        cursor.execute("update book_appointment set views =%s where book_id =%s",('hide',book_id))
+        con.commit()
+    except mysql.connector.Error as e:
+        print(f"database error : {e}")
+        return '', 500
     
     finally:
         cursor.close()
         con.close()
     
-    return render_template("history.html")
+    return ''
             
     
 
@@ -1413,7 +1416,6 @@ def show_Appoint():
     return render_template("myappointment.html",results = appointment_list)          
     
 
-
 @app.route("/view")
 def views():
     con = mysql.connector.connect(
@@ -1461,14 +1463,44 @@ def views():
                 'imagetype':i[4],
                 'fees':i[5]
             })     
-             
+        
+        cursor.execute("select feedback from feedback where book_id =%s",(booked_id,))
+        data_3 = cursor.fetchall()
+        resp=''
+        if not data_3:
+            resp='' 
+        else:
+            resp = data_3[0][0]
+            
     
     finally:
         cursor.close()
         con.close()
     
-    return render_template("view.html",result1 = data_1,data_2=data_2)
+    return render_template("view.html",result1 = data_1,data_2=data_2,resp=resp)
 
+@app.route("/hide/<int:fd_id>",methods=["GET","POST"])
+def hide_d(fd_id):
+    con = mysql.connector.connect(
+                host ='localhost',
+                user='root',
+                password ='password',
+                database ='doctorapplication'
+            )
+    cursor = con.cursor()
+    
+    try:
+        cursor.execute("update feedback set views=%s where book_id=%s",('hide',fd_id,))
+        con.commit()
+    except mysql.connector.Error as e:
+        print(f"database error : {e}")
+        return '', 500
+    
+    finally:
+        cursor.close()
+        con.close()
+    
+    return ''
 
 def datachange(row):
     data = []

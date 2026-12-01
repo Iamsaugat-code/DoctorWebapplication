@@ -12,7 +12,9 @@
     <link rel="stylesheet" href="/static/src/output.css" />
   </head>
   <body class="m-0 overflow-x-hidden">
-    <nav class="px-7 mt-4">
+
+    <header class="px-7 mt-4">
+    <nav>
       <div class="h-[80px] flex p-[10px] border shadow-md rounded-full">
         <div class="w-[20%] flex items-center justify-center gap-3">
           <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
@@ -45,7 +47,7 @@
             <h2 class="hover:underline decoration-2 underline-offset-4 text-[17px] mt-[4px]">
               MyAppointment
             </h2></a>
-          <a href="/about" class=" flex items-center gap-1"
+          <a href="/about" class=" hover:text-sky-700 flex items-center gap-1"
             ><i class="fa-solid fa-circle-info text-[17px]"></i>
             <h2
               class="hover:underline text-[17px] decoration-2 underline-offset-4 mt-[3px]">
@@ -57,13 +59,21 @@
           <i class="fa-solid fa-envelope text-red-500  text-[22px] shadow-red-600 hover:text-red-600"></i>
          </button>
          <div class=" hidden group-hover:block absolute top-full -left-[300px] bg-white py-4  px-3 rounded-md shadow-lg  z-50 w-[500px] border border-slate-200">
-          <div class=" w-full flex items-center justify-between px-2 pb-3 border-b-[1px] border-slate-400">
-            <h2 class="capitalize">hello your are rejected from the this match</h2>
+          {% for i in listofdata if i[2] == 'show' %}
+          <div class="card w-full flex items-center justify-between px-2 pb-3 pt-3 border-b-[1px] border-slate-400">
+            <h2 class=" font-semibold ">{{i[1]}}</h2>
             <div class="flex items-center justify-between gap-3">
-              <a href="" class="py-1 px-3 bg-blue-500 rounded-md text-white hover:bg-blue-600">View</a>
-              <button class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded-md">Hide</button>
+              <a href="{{url_for('views',book_id=i[0])}}" class="py-1 px-3 bg-blue-500 rounded-md text-white hover:bg-blue-600">View</a>
+              <button class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded-md"
+              onclick="deleteItem( {{ i[0] }} , this)">Hide</button>
             </div>
           </div>
+          {% else %}
+          <div class="w-full flex items-center justify-between px-2 pb-3 border-b-[1px] border-slate-400">
+            <h2 class="capitalize">No Any messages is available</h2>
+          </div>
+            {% endfor %}
+
          </div>
        </div>
 
@@ -82,15 +92,14 @@
 
         </div>
         <div class="up group-hover:hidden">
-        <i id="arrow" class="fa-solid fa-chevron-down text-slate-600 text-sm absolute right-13"></i>
+        <i id="arrow" class="fa-solid fa-sort-down text-slate-600 text-xl absolute right-14"></i>
         </div>
         <div class="downs hidden group-hover:block">
-        <i id="arrow" class="fa-solid fa-chevron-up text-slate-600 text-sm absolute right-13"></i>
+        <i id="arrow" class="fa-solid fa-sort-up text-slate-600 text-xl absolute right-14"></i>
         </div>
 
       </button>
 
-      <!-- Dropdown -->
       <div 
         class="hidden absolute top-full -left-[70px] bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl group-hover:block z-50 ">
 
@@ -124,6 +133,7 @@
     </div>
     </nav>
        
+    </header>
 
 
       <!-- hero section -->

@@ -13,38 +13,73 @@
     <link rel="stylesheet" href="/static/src/output.css" />
 </head>
 <body class="m-0 overflow-x-hidden" >
-     <div class="px-7 mt-4">
-      <div class="h-[80px] flex p-[10px]  border shadow-md rounded-full">
+   
+    <header class="px-7 mt-4">
+    <nav>
+      <div class="h-[80px] p-[10px] border shadow-md rounded-full flex">
         <div class="w-[20%] flex items-center justify-center gap-3">
-        <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
+          <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
           <div>
             <h1 class="text-[33px] font-bold">DSP</h1>
             <h1 class="text-[20px] -mt-3 font-bold text-blue-700">Hospital</h1>
           </div>
         </div>
         <div
-          class="w-[60%] px-[40px] font-semibold flex items-center justify-center gap-[60px]">
-          <a href="/home" class="hover:text-sky-700 flex items-center gap-1"
+          class="w-[60%] px-[30px]  font-semibold flex items-center justify-center gap-[60px]"
+        >
+          <a href="/home" class="text-sky-700 flex items-center gap-1"
             ><i class="fa-solid fa-house text-[15px]"></i>
-            <h2 class=" text-[17px] hover:underline decoration-2 underline-offset-4 mt-[1px]">Home</h2></a>
+            <h2 class="text-[17px] underline decoration-2 underline-offset-4 mt-[1px]">
+              Home
+            </h2></a>
 
-          <a href="/finddoctor" class="hover:text-sky-700 flex items-center gap-1">
+          <a
+            href="/finddoctor"
+            class="hover:text-sky-700 flex items-center gap-1">
             <i class="fa-solid fa-user-doctor text-[17px]"></i>
-            <h2 class="hover:underline decoration-2 underline-offset-4 text-[17px] mt-[4.5px] ">FindDoctor</h2></a>
-
-          <a href="/show_appointment" class="hover:text-sky-700 flex items-center gap-1"
+            <h2
+              class="hover:underline decoration-2 underline-offset-4 text-[17px]  mt-[4.5px]">
+              FindDoctor
+            </h2></a>
+          <a
+            href="/show_appointment"
+            class="hover:text-sky-700 flex items-center gap-1"
             ><i class="fa-solid fa-calendar-days text-[17px]"></i>
             <h2 class="hover:underline decoration-2 underline-offset-4 text-[17px] mt-[4px]">
               MyAppointment
             </h2></a>
-
-          <a href="/about" class="hover:text-sky-700 flex items-center gap-1"
+          <a href="/about" class=" hover:text-sky-700 flex items-center gap-1"
             ><i class="fa-solid fa-circle-info text-[17px]"></i>
-            <h2 class="hover:underline text-[17px] decoration-2 underline-offset-4 mt-[3px]">About us</h2></a
-          >
+            <h2
+              class="hover:underline text-[17px] decoration-2 underline-offset-4 mt-[3px]">
+              About us
+            </h2></a>
         </div>
-<div class="w-[20%] flex items-center justify-end relative z-40">
-      <button id="menubtn"
+        <div class="group w-[10%] relative flex items-center ">
+         <button class="flex items-center p-2">
+          <i class="fa-solid fa-envelope text-red-500  text-[22px] shadow-red-600 hover:text-red-600"></i>
+         </button>
+         <div class=" hidden group-hover:block absolute top-full -left-[300px] bg-white py-4  px-3 rounded-md shadow-lg  z-50 w-[500px] border border-slate-200">
+          {% for i in listofdata if i[2] == 'show' %}
+          <div class="card w-full flex items-center justify-between px-2 pb-3 pt-3 border-b-[1px] border-slate-400">
+            <h2 class=" font-semibold ">{{i[1]}}</h2>
+            <div class="flex items-center justify-between gap-3">
+              <a href="{{url_for('views',book_id=i[0])}}" class="py-1 px-3 bg-blue-500 rounded-md text-white hover:bg-blue-600">View</a>
+              <button class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded-md"
+              onclick="deleteItem( {{ i[0] }} , this)">Hide</button>
+            </div>
+          </div>
+          {% else %}
+          <div class="w-full flex items-center justify-between px-2 pb-3 border-b-[1px] border-slate-400">
+            <h2 class="capitalize">No Any messages is available</h2>
+          </div>
+            {% endfor %}
+
+         </div>
+       </div>
+
+      <div class="w-[10%] flex items-center  group relative ">
+      <button
         class="flex items-center gap-3 px-3 py-2 rounded-full ">
 
         <div class="relative p-[4px] border border-blue-200 rounded-full">
@@ -57,14 +92,17 @@
           </div>
 
         </div>
-
-        <i id="arrow" class="fa-solid fa-chevron-down text-slate-600 text-sm"></i>
+        <div class="up group-hover:hidden">
+        <i id="arrow" class="fa-solid fa-sort-down text-slate-600 text-xl absolute right-14"></i>
+        </div>
+        <div class="downs hidden group-hover:block">
+        <i id="arrow" class="fa-solid fa-sort-up text-slate-600 text-xl absolute right-14"></i>
+        </div>
 
       </button>
 
-      <!-- Dropdown -->
-      <div id="menus"
-        class="hidden absolute top-[65px] right-0 bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl">
+      <div 
+        class="hidden absolute top-full -left-[70px] bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl group-hover:block z-50 ">
 
         <a href="{{url_for('profile')}}"
           class="profile px-3 py-3 w-full flex items-center gap-3 text-slate-700 hover:text-white hover:rounded-lg hover:bg-blue-600 transition">
@@ -91,13 +129,12 @@
           <i class="fa-solid fa-right-from-bracket text-lg"></i>
           <h2 class="text-[15px] font-medium">Logout</h2>
         </a>
-
       </div>
-
     </div>
-
-      </div>
-      </div>
+    </div>
+    </nav>
+       
+    </header>
 
     <div class="py-5 mt-5 px-5 flex  gap-6">
         <div class="w-[25%] p-4 rounded-md shadow-lg border-[1px]">

@@ -45,3 +45,19 @@ btn.addEventListener("click", () => {
 });
 });
 
+
+
+function deleteItem(id, btn) {
+ fetch(`/hide/${id}`, { method: 'POST' })
+    .then(res => {
+      if (res.ok) btn.closest('.card').remove();
+    });
+
+};
+
+function deletebook(id,btn){
+  fetch(`/deletehistory/${id}`,{method:'POST'})
+  .then (res=>{
+    if (res.ok) document.getElementById(`row-${id}`).remove()
+  })
+}

@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en" class="overflow-y-scroll">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Admin | request </title>
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
+    />
+    <link rel="stylesheet" href="/static/src/output.css" />
+  </head>
+  <body class="overflow-x-hidden">
+    <header>
+      <div class="px-7 mt-4">
+        <div class="h-[80px] flex p-[10px] shadow-md rounded-full">
+          <div class="w-[20%] flex items-center justify-center gap-3">
+            <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
+            <div>
+              <h1 class="text-[33px] font-bold">DSP</h1>
+              <h1 class="text-[20px] -mt-3 font-bold text-blue-700">
+                Hospital
+              </h1>
+            </div>
+          </div>
+          <div
+            class="w-[60%] px-[40px] font-semibold flex items-center justify-center gap-[60px]"
+          >
+            <a
+              href="{{url_for('admin_home')}}"
+              class="hover:text-sky-700 flex items-center gap-1"
+              ><i class="fa-solid fa-house text-[15px]"></i>
+              <h2
+                class="text-[17px] hover:underline decoration-2 underline-offset-4 mt-[1px]"
+              >
+                Home
+              </h2></a
+            >
+
+            <a
+              href="{{url_for('add_doctor')}}"
+              class="hover:text-sky-700 flex items-center gap-1"
+            >
+              <i class="fa-solid fa-user-plus text-[17px]"></i>
+              <h2
+                class="hover:underline decoration-2 underline-offset-4 text-[17px] mt-[5px]"
+              >
+                AddDoctor
+              </h2></a
+            >
+            <a
+              href="{{url_for('a_appointment')}}"
+              class="text-sky-700 flex items-center gap-1"
+              ><i class="fa-solid fa-calendar-days text-[17px]"></i>
+              <h2
+                class="underline decoration-2 underline-offset-4 text-[17px] mt-[4px]"
+              >
+                Appointment
+              </h2></a
+            >
+            <a href="/about" class="flex items-center gap-1"
+              ><i class="fa-solid fa-circle-info text-[17px]"></i>
+              <h2
+                class="hover:underline text-[17px] decoration-2 underline-offset-4 mt-[3px]"
+              >
+                About us
+              </h2></a
+            >
+          </div>
+          <div class="w-[20%] flex items-center justify-end relative z-40">
+            <button
+              id="menubtn"
+              class="flex items-center gap-3 px-3 py-2 rounded-full"
+            >
+              <div class="relative p-[4px] border border-blue-200 rounded-full">
+                <div
+                  class="h-[39px] w-[39px] bg-blue-600 rounded-full flex items-center justify-center"
+                >
+                  <i class="fa-solid fa-user text-white text-lg"></i>
+                </div>
+                <div
+                  class="absolute right-0 bottom-0 h-[12px] w-[12px] rounded-full bg-green-500 border-2 border-white"
+                ></div>
+              </div>
+              <i
+                id="arrow"
+                class="fa-solid fa-chevron-down text-slate-600 text-sm"
+              ></i>
+            </button>
+
+            <!-- Dropdown -->
+            <div
+              id="menus"
+              class="hidden absolute top-[65px] right-0 bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl"
+            >
+              <div class="border-t border-slate-200 my-2"></div>
+              <a
+                href="{{url_for('logout')}}"
+                class="logout px-3 py-3 w-full flex items-center gap-3 text-red-500 hover:text-white hover:rounded-lg hover:bg-red-500 transition"
+              >
+                <i class="fa-solid fa-right-from-bracket text-lg"></i>
+                <h2 class="text-[15px] font-medium">Logout</h2>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+    <main>
+      <section class="px-[200px] mt-20">
+        <div class="flex flex-wrap items-end justify-between gap-4 pb-8">
+        <div class="flex items-center gap-4">
+          <div
+            class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-600"
+          >
+            <i class="fa-solid fa-bell text-xl"></i>
+          </div>
+          <div>
+            <h1 class="display text-3xl font-bold text-slate-900">
+              Appointment requests
+            </h1>
+            <p class="text-[15px] text-slate-500">
+              Review the bookings waiting for your decision.
+            </p>
+          </div>
+        </div>
+        <span class="rounded-full bg-white px-4 py-1.5 text-sm font-bold text-slate-900 ring-1 ring-slate-200">
+        {{ total_c }} pending
+      </span>
+        </div>
+        {% for i in results if i.status == 'pending' %}
+
+        <div class="px-[50px] py-[30px] border border-slate-200 shadow-md rounded-xl mt-6 flex items-center justify-between gap-[60px]"
+        >
+          <div class="flex items-center gap-4">
+            <span
+              class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-sm font-bold text-slate-500"
+            >
+              {{ loop.index }}
+            </span>
+
+            <div
+              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-teal-100 text-lg font-bold uppercase text-teal-700"
+            >
+              {{ i.fullname[:1] }}
+            </div>
+
+            <div>
+              <h3 class="font-semibold capitalize text-slate-900">
+                {{ i.fullname }}
+              </h3>
+              <p class="text-[14px] text-slate-500">
+                Sent a request for a booking
+              </p>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 sm:justify-end">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-[13px] font-semibold text-amber-700"
+            >
+              <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
+              Pending
+            </span>
+           
+            <a
+              href="{{ url_for('admin_approve', book_id=i.id) }}"
+              class="inline-flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-2.5 text-[15px] font-bold text-white shadow-sm transition hover:bg-teal-800 focus:outline-none focus-visible:ring-4 focus-visible:ring-teal-300"
+            >
+              View <i class="fa-solid fa-eye text-sm"></i>
+            </a>
+          </div>
+        </div>
+
+        {% else %}
+        <div class="text-center py-10">
+          <i
+            class="fa-regular fa-calendar-xmark text-4xl text-gray-400 mb-3"
+          ></i>
+          <h3 class="text-lg font-semibold text-gray-700">
+            No Appointments Found
+          </h3>
+          <p class="text-sm text-gray-500 mt-1">
+            Patients doesnot send the request.
+          </p>
+        </div>
+        {% endfor %}
+
+        <div class="mt-8 px-[] pt-[20px] pb-[40px]">
+          <div class="flex items-center justify-center gap-1">
+            <hr class="w-full h-[2px] bg-blue-700" />
+            <i
+              class="fa-solid fa-heart-circle-plus text-[25px] text-blue-600"
+            ></i>
+            <hr class="w-full h-[2px] bg-blue-700" />
+          </div>
+          <div class="py-4 flex items-center justify-center">
+            <h2><i>Better Health, Better Life</i></h2>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    {% include 'footer.html'%}
+
+    <script src="/static/home.js"></script>
+  </body>
+</html>

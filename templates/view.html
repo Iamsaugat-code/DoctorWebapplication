@@ -1,22 +1,337 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Views</title>
-</head>
-<link
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Appointment Details</title>
+
+    <link
       rel="stylesheet"
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
     />
+
     <link rel="stylesheet" href="/static/src/output.css" />
-<body class="h-screen p-0 m-0 flex items-center justify-center">
-    
-    <div class="p-4 py-6">
-        <header class="font-semibold font-serif text-2xl">
-            <h2>Details About Booked Appointment</h2>
+  </head>
+
+  <body class="m-0 bg-slate-50">
+    <div class="min-h-screen px-4 py-10">
+      <main class="max-w-5xl mx-auto">
+        <!-- Page Header -->
+        <header class="flex items-center gap-4 mb-8">
+          <div
+            class="h-12 w-12 rounded-xl bg-blue-700 text-white flex items-center justify-center shadow-md"
+          >
+            <i class="fa-solid fa-hospital text-xl"></i>
+          </div>
+
+          <div>
+            <h1 class="text-2xl font-bold text-slate-800">
+              Appointment Overview
+            </h1>
+
+            <p class="text-sm text-slate-500 mt-1">
+              Review complete appointment and payment details
+            </p>
+          </div>
         </header>
+
+        <!-- Appointment Summary -->
+        <section
+          class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+        >
+          {% for i in result1 %}
+          <div
+            class="flex flex-wrap items-center justify-between gap-4 px-6 py-5 border-b border-blue-100"
+          >
+            <div class="flex flex-wrap justify-between items-center gap-5">
+              <div>
+                <p
+                  class="text-xs font-bold uppercase tracking-widest text-teal-700"
+                >
+                  Booking Reference
+                </p>
+
+                <h2 class="text-3xl font-bold text-slate-800 mt-2">
+                  #APT-{{i.id}}
+                </h2>
+
+                <p class="text-sm text-slate-500 mt-2">
+                  <i class="fa-regular fa-calendar mr-1"></i>
+                  Appointment booking details
+                </p>
+              </div>
+            </div>
+            <span
+              class="inline-flex items-center gap-2 rounded-full bg-amber-100 px-4 py-2 text-sm font-semibold text-amber-700"
+            >
+              <i class="fa-solid fa-clock"></i>
+              {{i.status}}
+            </span>
+          </div>
+
+          <div class="p-6 sm:p-8">
+            <!-- Doctor Information -->
+            <div class="mb-9">
+              <div class="flex items-center gap-3 mb-5">
+                <div
+                  class="h-9 w-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center"
+                >
+                  <i class="fa-solid fa-user-doctor"></i>
+                </div>
+                <h3 class="text-lg font-bold text-slate-800">
+                  Doctor Information
+                </h3>
+              </div>
+              <div
+                class="flex flex-col sm:flex-row gap-5 items-start sm:items-center border border-blue-100 rounded-xl p-5"
+              >
+                <div
+                  class="h-16 w-16 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center shrink-0"
+                >
+                  <img
+                    src="data:{{i.imagetype}};base64,{{i.image}}"
+                    class="h-16 w-16 rounded-full object-cover object-top"
+                    alt=""
+                  />
+                </div>
+                <div class="flex-1">
+                  <h4 class="text-lg font-bold text-slate-800">
+                    Dr. {{i.doctor_name}}
+                  </h4>
+
+                  <p class="text-sm text-blue-700 font-medium mt-1">
+                    {{i.doctor_spe}}
+                  </p>
+
+                  <p class="text-xs text-slate-500 mt-2">
+                    <i class="fa-solid fa-hospital mr-1"></i>
+                    DSP Hospital
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Patient Details -->
+            <div class="mb-9">
+              <div class="flex items-center gap-3 mb-5">
+                <div
+                  class="h-9 w-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center"
+                >
+                  <i class="fa-solid fa-user"></i>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-800">
+                  Patient Information
+                </h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
+                <div>
+                  <p
+                    class="text-xs font-medium text-slate-400 uppercase tracking-wider"
+                  >
+                    Patient Name
+                  </p>
+                  <p class="text-sm font-semibold text-slate-800 mt-2">
+                    {{i.fullname}}
+                  </p>
+                </div>
+
+                <div>
+                  <p
+                    class="text-xs font-medium text-slate-400 uppercase tracking-wider"
+                  >
+                    Phone Number
+                  </p>
+                  <p class="text-sm font-semibold text-slate-800 mt-2">
+                    +977 {{i.phone}}
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                    Email Address
+                  </p>
+                  <p class="text-sm font-semibold text-slate-800 mt-2 break-all">
+                    {{i.gmail}}
+                  </p>
+                </div>
+
+                <div>
+                  <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">
+                    Address
+                  </p>
+                  <p class="text-sm font-semibold text-slate-800 mt-2">
+                    {{i.address}}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Appointment Schedule -->
+            <div class="mb-9">
+              <div class="flex items-center gap-3 mb-5">
+                <div
+                  class="h-9 w-9 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center"
+                >
+                  <i class="fa-solid fa-calendar-days"></i>
+                </div>
+
+                <h3 class="text-lg font-bold text-slate-800">
+                  Appointment Schedule
+                </h3>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="border border-slate-200 rounded-xl p-5">
+                  <div class="flex items-center gap-3 text-slate-500 text-sm">
+                    <i class="fa-solid fa-calendar-plus text-purple-600"></i>
+                    Booking Date
+                  </div>
+
+                  <p class="text-base font-bold text-slate-800 mt-3">
+                    {{i.date }} {{ i.time}}
+                  </p>
+                </div>
+
+                <div class="border border-slate-200 rounded-xl p-5">
+                  <div class="flex items-center gap-3 text-slate-500 text-sm">
+                    <i class="fa-solid fa-clock text-purple-600"></i>
+                    Appointment Date
+                  </div>
+
+                  <p class="text-base font-bold text-slate-800 mt-3">
+                    {{i.day}}
+                  </p>
+                </div>
+                
+                <div class="border border-slate-200 rounded-xl p-5">
+                  <div class="flex items-center gap-3 text-slate-500 text-sm">
+                    <i class="fa-solid fa-clock text-purple-600"></i>
+                    Appointment Time
+                  </div>
+
+                  <p class="text-base font-bold text-slate-800 mt-3">
+                    {{i.appoint_t}}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {% endfor %}
+            <!-- Payment Details -->
+            {% for i in data_2 %}
+            <div>
+              <div class="flex items-center gap-3 mb-5">
+                <div
+                  class="h-9 w-9 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center"
+                >
+                  <i class="fa-solid fa-credit-card"></i>
+                </div>
+              <div class=" flex items-center justify-between w-full">
+                <h3 class="text-lg font-bold text-slate-800">
+                  Payment Details  
+                </h3>
+                <h3 class="text-lg font-bold text-slate-800">
+                  Amount : {{i.fees}}
+                </h3>
+                </div>
+              </div>
+
+              <div class="border border-slate-200 rounded-xl p-5 bg-slate-50">
+                <div
+                  class="flex flex-wrap justify-between items-center gap-3 mb-5"
+                >
+                  <div>
+                    <p class="font-semibold text-slate-800">
+                      Payment Screenshot
+                    </p>
+
+                    <p class="text-xs text-slate-500 mt-1">
+                      Submitted payment evidence
+                    </p>
+                  </div>
+
+                  <span
+                    class="text-xs font-semibold text-emerald-700 bg-emerald-100 px-3 py-2 rounded-full"
+                  >
+                    <i class="fa-solid fa-check-circle mr-1"></i>
+                    Uploaded
+                  </span>
+                </div>
+
+                <div
+                  class="bg-white border border-slate-200 rounded-lg p-3 max-w-sm mx-auto"
+                >
+                  <img
+                    src="data:{{i.imagetype}};base64,{{i.image}}"
+                    alt="Payment Screenshot"
+                    class="w-full h-64 object-contain rounded-md"
+                    onclick="openZoom(this.src)"
+                  />
+
+                  <div
+                    id="zoom"
+                    onclick="closeZoom()"
+                    style="
+                      display: none;
+                      position: fixed;
+                      inset: 0;
+                      z-index: 50;
+                      background: rgba(0, 0, 0, 0.8);
+                      align-items: center;
+                      justify-content: center;
+                      padding: 16px;
+                      cursor: zoom-out;
+                    "
+                  >
+                    <img
+                      id="zoomImg"
+                      src=""
+                      alt="QR large"
+                      style="
+                        max-width: 100%;
+                        max-height: 100%;
+                        border-radius: 8px;
+                      "
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+          </div>
+        </section>
+
+        <p class="text-center text-xs text-slate-400 mt-6">
+          <i class="fa-solid fa-shield-halved mr-1"></i>
+          Your appointment information is kept confidential.
+        </p>
+      </main>
+      <footer>
+        <div class="mt-8 pt-6 pb-8 border-t border-slate-200 flex justify-end">
+          <a
+            href="{{ url_for('show_Appoint') }}"
+            class="inline-flex items-center gap-2 bg-blue-700 hover:bg-blue-800 text-white font-semibold text-sm px-6 py-3 rounded-lg transition duration-200"
+          >
+            <i class="fa-solid fa-arrow-left"></i>
+            Go to Back
+          </a>
+        </div>
+      </footer>
     </div>
-</body>
+
+    <script>
+      function openZoom(src) {
+        document.getElementById("zoomImg").src = src;
+        document.getElementById("zoom").style.display = "flex";
+      }
+      function closeZoom() {
+        document.getElementById("zoom").style.display = "none";
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeZoom();
+      });
+    </script>
+  </body>
 </html>

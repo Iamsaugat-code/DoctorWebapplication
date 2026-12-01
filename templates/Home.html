@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="/static/src/output.css" />
   </head>
   <body class="m-0 overflow-x-hidden">
-     <div class="px-7 mt-4">
+    <nav class="px-7 mt-4">
       <div class="h-[80px] flex p-[10px] border shadow-md rounded-full">
         <div class="w-[20%] flex items-center justify-center gap-3">
           <i class="fa-solid fa-plus text-[45px] text-blue-600"></i>
@@ -52,8 +52,23 @@
               About us
             </h2></a>
         </div>
-      <div class="w-[20%] flex items-center justify-end relative z-40">
-      <button id="menubtn"
+        <div class="group w-[10%] relative flex items-center ">
+         <button class="flex items-center p-2">
+          <i class="fa-solid fa-envelope text-red-500  text-[22px] shadow-red-600 hover:text-red-600"></i>
+         </button>
+         <div class=" hidden group-hover:block absolute top-full -left-[300px] bg-white py-4  px-3 rounded-md shadow-lg  z-50 w-[500px] border border-slate-200">
+          <div class=" w-full flex items-center justify-between px-2 pb-3 border-b-[1px] border-slate-400">
+            <h2 class="capitalize">hello your are rejected from the this match</h2>
+            <div class="flex items-center justify-between gap-3">
+              <a href="" class="py-1 px-3 bg-blue-500 rounded-md text-white hover:bg-blue-600">View</a>
+              <button class="bg-red-500 hover:bg-red-600 text-white py-1 px-3 rounded-md">Hide</button>
+            </div>
+          </div>
+         </div>
+       </div>
+
+      <div class="w-[10%] flex items-center  group relative ">
+      <button
         class="flex items-center gap-3 px-3 py-2 rounded-full ">
 
         <div class="relative p-[4px] border border-blue-200 rounded-full">
@@ -66,14 +81,18 @@
           </div>
 
         </div>
-
-        <i id="arrow" class="fa-solid fa-chevron-down text-slate-600 text-sm"></i>
+        <div class="up group-hover:hidden">
+        <i id="arrow" class="fa-solid fa-chevron-down text-slate-600 text-sm absolute right-13"></i>
+        </div>
+        <div class="downs hidden group-hover:block">
+        <i id="arrow" class="fa-solid fa-chevron-up text-slate-600 text-sm absolute right-13"></i>
+        </div>
 
       </button>
 
       <!-- Dropdown -->
-      <div id="menus"
-        class="hidden absolute top-[65px] right-0 bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl">
+      <div 
+        class="hidden absolute top-full -left-[70px] bg-white p-2 rounded-xl w-[220px] border border-slate-200 shadow-xl group-hover:block z-50 ">
 
         <a href="{{url_for('profile')}}"
           class="profile px-3 py-3 w-full flex items-center gap-3 text-slate-700 hover:text-white hover:rounded-lg hover:bg-blue-600 transition">
@@ -100,12 +119,10 @@
           <i class="fa-solid fa-right-from-bracket text-lg"></i>
           <h2 class="text-[15px] font-medium">Logout</h2>
         </a>
-
       </div>
-
     </div>
     </div>
-     </div>
+    </nav>
        
 
 

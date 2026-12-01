@@ -462,7 +462,205 @@ def edit_reason():
         con.close()    
     
     return render_template("adreason.html",d_data=d_data,doctor_id=doctor_id,reason_d=reason_d)
+
+@app.route("/admin/appointment")
+def a_appointment():
+    if 'admin' not in session:
+        return redirect(url_for('login'))
+    
+    con = mysql.connector.connect(
+               host ='localhost',
+               user='root',
+               password ='password',
+               database ='doctorapplication'
+        )
+    cursor = con.cursor()
+    try:
+        cursor.execute("SELECT * FROM book_appointment")
+        alldata = cursor.fetchall()
+        cursor.execute("select count(*) from book_appointment where status ='pending'")
+        total_c = cursor.fetchone()[0]
+        appointment_list = []
+        for i in alldata:
+            img = base64.b64encode(i[12]).decode('utf-8') if i[12] else ''
+            appointment_list.append(
+                {
+                   'id':i[0],
+                   'doctor_id':i[1],
+                   'doctor_name':i[2],
+                   'doctor_spe':i[3],
+                   'fullname':i[4],
+                   'day':i[8],
+                   'appoint_t':i[9],
+                   'date':str(i[10]),
+                   'time':str(i[11]),        # time and date for to store in json, otherwiseerror
+                   'image':img,
+                   'imagetype':i[13],
+                   'status':i[14],
+                   'username':i[15]
+                }
+            ) 
+    except mysql.connector.Error as E:
+        print(f"Database Error {E}","error")
+        return redirect(url_for('a_appointment'))
+    
+    finally:
+        cursor.close()
+        con.close()   
+
+    
+    return render_template('aappointment.html',results =appointment_list,total_c=total_c)
+
+@app.route("/admin/approve",methods=["GET","POST"])
+def admin_approve():
+    if 'admin' not in session:
+        return redirect(url_for('login'))
+    con = mysql.connector.connect(
+                host ='localhost',
+                user='root',
+                password ='password',
+                database ='doctorapplication'
+            )
+    cursor = con.cursor()
+    booked_id = request.args.get("book_id","")
+    
+    try:
+        cursor.execute("select * from book_appointment where book_id = %s",(booked_id,))
+        data = cursor.fetchall()
+        data_1 = []
+        for i in data:
+            img =base64.b64encode(i[12]).decode('utf-8') if i[12] else ''     
+            data_1.append({
+                        'id':i[0],
+                        'doctor_id':i[1],
+                        'doctor_name':i[2],
+                        'doctor_spe':i[3],
+                        'fullname':i[4],
+                        'address':i[5],
+                        'phone':i[6],
+                        'gmail':i[7],
+                        'day':i[8],
+                        'appoint_t':i[9],
+                        'date':str(i[10]),
+                        'time':str(i[11]),        # time afor to store in json, otherwiseerror
+                        'image':img,
+                        'imagetype':i[13],
+                        'status':i[14],
+                        'username':i[15]
+            })
         
+        cursor.execute("select * from payments where booking_id =%s",(booked_id,))
+        data1 = cursor.fetchall()
+        data_2 =[]
+        for i in data1:
+            img =base64.b64encode(i[3]).decode('utf-8') if i[3] else ''
+            data_2.append({
+                'image':img,
+                'imagetype':i[4],
+                'fees':i[5]
+            })     
+             
+    
+    finally:
+        cursor.close()
+        con.close()
+    return render_template("adminverification.html",data_1=data_1,data_2=data_2)
+
+
+@app.route("/admin/reject",methods=["GET","POST"])
+def admin_reject():
+    con = mysql.connector.connect(
+                   host ='localhost',
+                   user='root',
+                   password ='password',
+                   database ='doctorapplication'
+            )
+    cursor = con.cursor()
+    try:
+        if request.method =='POST':
+            book_id = request.form.get("book_id","")
+            username = request.form.get("username","").strip()
+            fullname = request.form.get("fullname","").strip()
+            feedback = request.form.get("reason","").strip()
+            reason = f"{fullname} request is Rejected "
+            
+            
+            if not all([book_id,username,fullname,feedback]):
+                print(f"data is not available","error")
+                return redirect(url_for('admin_approve'))
+            
+            status = 'confirmed'
+                        
+            cursor.execute("update book_appointment set status =%s where book_id =%s",(status,book_id))
+                        
+            cursor.execute("update payments set status =%s where booking_id =%s",(status,book_id))
+            
+            cursor.execute("insert into feedback (book_id,username,fullname,reason,feedback) values(%s,%s,%s,%s,%s)",(book_id,username,fullname,reason,feedback))
+            
+            con.commit()
+            return redirect(url_for('a_appointment'))
+        
+    except Exception as e:
+        con.rollback()
+        print(f"Error : {e}","error")
+        return redirect(url_for('admin_approve'))
+    
+    except mysql.connector.Error as e:
+        print(f'database connection :{e}',"error")
+        return redirect(url_for('admin_approve'))
+    
+    finally:
+        cursor.close()
+        con.close()
+    
+    return render_template("adminverification.html")
+        
+@app.route("/admin/accept",methods=["GET","POST"])
+def admin_accept():
+    con = mysql.connector.connect(
+                   host ='localhost',
+                   user='root',
+                   password ='password',
+                   database ='doctorapplication'
+            )
+    cursor = con.cursor()
+    try:
+        if request.method =='POST':
+            book_id = request.form.get("book_id","")
+            username = request.form.get("username","").strip()
+            fullname = request.form.get("fullname","").strip()
+            reason = f"{fullname} request is accepted "
+            
+            if not all([book_id,username,fullname]):
+                print(f"data is not available","error")
+                return redirect(url_for('admin_approve'))
+            
+            status = 'confirmed'
+            
+            cursor.execute("update book_appointment set status =%s where book_id =%s",(status,book_id))
+            
+            cursor.execute("update payments set status =%s where booking_id =%s",(status,book_id))
+            
+            cursor.execute("insert into feedback (book_id,username,fullname,reason) values(%s,%s,%s,%s)",(book_id,username,fullname,reason))
+            
+            con.commit()
+            return redirect(url_for('a_appointment'))
+        
+    except Exception as e:
+        con.rollback()
+        print(f"Error : {e}","error")
+        return redirect(url_for('admin_approve'))
+    
+    except mysql.connector.Error as e:
+        print(f'database connection :{e}',"error")
+        return redirect(url_for('admin_approve'))
+    
+    finally:
+        cursor.close()
+        con.close()
+    
+    return render_template("adminverification.html")  
+
     
 # login page
 @app.route("/login",methods=["GET"])
@@ -1007,6 +1205,7 @@ def take_appointment(doctor_id):
 app.config['MAX_CONTENT_LENGTH'] = 8 * 1024*1024
 
 # booking appointment or fill form
+
 @app.route("/fillform",methods=["POST","GET"])
 def fillforms(): 
     
@@ -1020,6 +1219,9 @@ def fillforms():
         cursor.execute("select * from  doctoravailability where doctor_id = %s",(doctor_id,))
         data2 = cursor.fetchall()
         
+        cursor.execute("select time_format(from_time, '%h:%i %p'),time_format(to_time, '%h:%i %p')  from doctoravailability WHERE doctor_id = %s",(doctor_id,))
+        time_data = cursor.fetchall()
+        
         if not data:
             flash("Doctor_id was not found", "error")
             return redirect(url_for("fillforms"))
@@ -1027,13 +1229,14 @@ def fillforms():
         if not data2:
             flash("Doctor_id was not found", "error")
             return redirect(url_for("fillforms"))
-        
         img = data[0][1]
         img_type = data[0][2]
         doctor_name = data[0][3]
         doctor_specialist = data[0][4]
         doctor_fee = data[0][7]
         a_date =data2[0][3]
+        from_t = time_data[0][0]
+        to_t = time_data[0][1]
         username = session.get("username")
             
         if request.method =='POST':
@@ -1046,6 +1249,8 @@ def fillforms():
             email = request.form.get("email","").strip().lower() 
             fulladdress = district+" "+municipality+" "+ward
             fulldate = a_date+" "+day
+    
+            appoint_t = f"{from_t} - {to_t}"
             
             # print({ "named": fullname, "district": district, "day": day,"Municipality": municipality, "ward": ward,"phone": phone, "email": email, "doctor_name": doctor_name})
             
@@ -1072,7 +1277,7 @@ def fillforms():
                 flash("Enter a valid email address", "error")
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
             
-            cursor.execute("select count(*) from book_appointment where  (doctor_name =%s and day_name = %s) and status = %s",(doctor_name,day,'confirmed'))
+            cursor.execute("select count(*) from book_appointment where  (doctor_id =%s and day_name = %s) and status = %s",(doctor_id,day,'confirmed'))
             
             book_seat = cursor.fetchone()[0]
             
@@ -1087,7 +1292,7 @@ def fillforms():
                 return render_template("book.html",doctor_id=doctor_id,results=data2)
             
             
-            cursor.execute("INSERT INTO book_appointment  (doctor_name,specailist,fullname,address,phone,gmail,day_name,image,imagetype,username) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);",(doctor_name,doctor_specialist,fullname,fulladdress,phone,email,fulldate,img,img_type,username))
+            cursor.execute("insert into book_appointment (doctor_id,doctor_name,specailist,fullname,address,phone,gmail,day_name,appoint_time,image,imagetype,username) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);",(doctor_id,doctor_name,doctor_specialist,fullname,fulladdress,phone,email,fulldate,appoint_t,img,img_type,username))
             book_id =  cursor.lastrowid
             print(book_id)
             
@@ -1120,7 +1325,6 @@ def booked():
     return render_template("booked.html")
 
 # this is for the myappointment of the project
-
 @app.route("/show_appointment",methods=["GET","POST"])
 def show_Appoint():
     if "username" not in session:
@@ -1137,20 +1341,22 @@ def show_Appoint():
         alldata = cursor.fetchall()
         appointment_list = []
         for i in alldata:
-            img = base64.b64encode(i[10]).decode('utf-8') if i[10] else ''
+            img = base64.b64encode(i[12]).decode('utf-8') if i[12] else ''
             appointment_list.append(
                 {
                     'id':i[0],
-                    'doctor_name':i[1],
-                    'doctor_spe':i[2],
-                    'fullname':i[3],
-                    'day':i[7],
-                    'date':str(i[8]),
-                    'time':str(i[9]),        # time and date for to store in json, otherwise error
+                    'doctor_id':i[1],
+                    'doctor_name':i[2],
+                    'doctor_spe':i[3],
+                    'fullname':i[4],
+                    'day':i[8],
+                    'appoint_t':i[9],
+                    'date':str(i[10]),
+                    'time':str(i[11]),        # time and date for to store in json, otherwiseerror
                     'image':img,
-                    'imagetype':i[11],
-                    'status':i[12],
-                    'username':i[13]
+                    'imagetype':i[13],
+                    'status':i[14],
+                    'username':i[15]
                 }
             )          
         if request.method =='POST':
@@ -1160,20 +1366,22 @@ def show_Appoint():
                 data = cursor.fetchall()
                 data_1 = []
                 for i in data:
-                    img =base64.b64encode(i[10]).decode('utf-8') if i[10] else ''     
-                    data_1.append({
-                         'id':i[0],
-                         'doctor_name':i[1],
-                         'doctor_spe':i[2],
-                         'fullname':i[3],
-                         'day':i[7],
-                         'date':str(i[8]),
-                         'time':str(i[9]),        
-                         'image':img,
-                         'imagetype':i[11],
-                         'status':i[12],
-                         'username':i[13]
-                    })
+                    img =base64.b64encode(i[12]).decode('utf-8') if i[12] else ''     
+                    data_1.append(   {
+                                        'id':i[0],
+                                        'doctor_id':i[1],
+                                        'doctor_name':i[2],
+                                        'doctor_spe':i[3],
+                                        'fullname':i[4],
+                                        'day':i[8],
+                                        'appoint_t':i[9],
+                                        'date':str(i[10]),
+                                        'time':str(i[11]),        # time and date for to store in json, otherwiseerror
+                                        'image':img,
+                                        'imagetype':i[13],
+                                        'status':i[14],
+                                        'username':i[15]
+                                    })
                 
                 return render_template("myappointment.html",results = data_1)
         
@@ -1215,27 +1423,72 @@ def views():
             database ='doctorapplication'
         )
     cursor = con.cursor()
+    booked_id = request.args.get("book_id","")
     
-    return render_template("view.html")
+    try:
+        cursor.execute("select * from book_appointment where book_id = %s",(booked_id,))
+        data = cursor.fetchall()
+        data_1 = []
+        for i in data:
+            img =base64.b64encode(i[12]).decode('utf-8') if i[12] else ''     
+            data_1.append({
+        
+                         'id':i[0],
+                         'doctor_id':i[1],
+                         'doctor_name':i[2],
+                         'doctor_spe':i[3],
+                         'fullname':i[4],
+                         'address':i[5],
+                         'phone':i[6],
+                         'gmail':i[7],
+                         'day':i[8],
+                         'appoint_t':i[9],
+                         'date':str(i[10]),
+                         'time':str(i[11]),        # time afor to store in json, otherwiseerror
+                         'image':img,
+                         'imagetype':i[13],
+                         'status':i[14],
+                         'username':i[15]
+            })
+        
+        cursor.execute("select * from payments where booking_id =%s",(booked_id,))
+        data1 = cursor.fetchall()
+        data_2 =[]
+        for i in data1:
+            img =base64.b64encode(i[3]).decode('utf-8') if i[3] else ''
+            data_2.append({
+                'image':img,
+                'imagetype':i[4],
+                'fees':i[5]
+            })     
+             
+    
+    finally:
+        cursor.close()
+        con.close()
+    
+    return render_template("view.html",result1 = data_1,data_2=data_2)
 
 
 def datachange(row):
     data = []
     for i in row:
         img = base64.b64encode(i[10]).decode('utf-8') if i[10] else ''
-        data.append({
-             'id':i[0],
-             'doctor_name':i[1],
-             'doctor_spe':i[2],
-             'fullname':i[3],
-             'day':i[7],
-             'date':str(i[8]),
-             'time':str(i[9]),        
-             'image':img,
-             'imagetype':i[11],
-             'status':i[12],
-             'username':i[13]
-        })
+        data.append(   {
+                            'id':i[0],
+                            'doctor_id':i[1],
+                            'doctor_name':i[2],
+                            'doctor_spe':i[3],
+                            'fullname':i[4],
+                            'day':i[8],
+                            'appoint_t':i[9],
+                            'date':str(i[10]),
+                            'time':str(i[11]),        # time and date for to store in json, otherwiseerror
+                            'image':img,
+                            'imagetype':i[13],
+                            'status':i[14],
+                            'username':i[15]
+                        })
     return data    
     
 if __name__ =='__main__':

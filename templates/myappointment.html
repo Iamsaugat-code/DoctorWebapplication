@@ -167,14 +167,14 @@
   {% for i in results if i.status == 'pending' and i.username ==username %}
 
 <div class=" px-[50px] py-[30px] border border-slate-200 shadow-md rounded-xl mt-6">
-<div class="flex items-center gap-[50px]">
+<div class="flex items-center  gap-[50px]">
   <div class=" relative">
     <div class="absolute h-[30px] w-[30px] rounded-full p-2 bg-sky-600 text-white font-bold flex items-center justify-center">{{loop.index}}</div>
 <img src="data:{{i.imagetype}};base64,{{i.image}}" alt="" class="block shrink-0 h-[165px] w-[185px] ml-2.5 mt-1.5 rounded-md object-top object-cover">
 </div>
-<div class="pl-2 py-2 w-[45%] ">
+<div class="pl-2 py-2 w-[50%] ">
 
-    <div class=" w-full pr-[30px] flex items-center gap-[70px]">
+    <div class=" w-full pr-[30px] flex items-center justify-between gap-[70px]">
   <h2 class="font-bold text-[20px] capitalize">Dr.{{i.doctor_name}} <i class="fa-solid fa-circle-check ml-1 text-blue-600 "></i>
   </h2>
   <div class="py-0.5 px-4 bg-green-100 text-green-700 shadow-md text-[13px]  rounded-full flex items-center justify-center gap-2">
@@ -210,9 +210,9 @@
 
 <!-- cancel -->
 
-<div class="ml-2 p-2 flex items-center">
+<div class=" p-2 pl-8 flex items-center justify-end ">
     <!-- <input type="hidden" name="book_id" value="{{i.id}}" id=""> -->
-    <a href="{{url_for('views')}}" class="px-[30px] py-[10px] font-bold bg-sky-600 hover:bg-sky-800 text-white rounded-md flex items-center gap-[20px]"><span>View</span> <i class="fa-solid fa-eye text-white"></i></a>
+    <a href="{{url_for('views',book_id =i.id)}}" class="px-[30px] py-[10px] font-bold bg-sky-600 hover:bg-sky-800 text-white rounded-md flex items-center gap-[20px]"><span>View</span> <i class="fa-solid fa-eye text-white"></i></a>
 </div>
 </div>
 </div>

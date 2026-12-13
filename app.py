@@ -8,10 +8,125 @@ import base64
 import re
 import math
 from decimal import Decimal
+import sqlite3
+from email.utils import make_msgid, formatdate
+from datetime import datetime
 
 
 app = Flask(__name__)
-app.secret_key ="mykey123@"
+app.secret_key ="mykey123@andiamkingfromnepal"
+
+DB = "doctor.db"
+
+# create the table once when the app starts
+con = sqlite3.connect(DB)
+con.execute("PRAGMA foreign_keys = ON")
+
+con.execute("""
+            CREATE TABLE IF NOT EXISTS doctorlist (
+            doctor_id INTEGER PRIMARY KEY AUTOINCREMENT,
+            image longblob not null,
+            imagetype varchar(20) not null,
+            name varchar(90) not null,
+            specalist varchar(170) not null,
+            year INTEGER,
+            rating REAL,
+            fees REAL,
+            status TEXT DEFAULT 'pending'
+)
+""")
+# con.execute("drop table if exists doctorlist")
+
+
+con.execute("""
+            create table if not exists doctoravailability(
+            id integer primary key AUTOINCREMENT,
+            doctor_id int not null,
+            doctor_name varchar(90),
+            months varchar(25) not null,
+            day_1 varchar(15) not null,
+            day_2 varchar(15),
+            day_3 varchar(15),
+            from_time time,
+            to_time time,
+            foreign key (doctor_id) references doctorlist(doctor_id)
+            )
+          """) 
+
+con.execute("""
+           create table if not exists doctor_reason(
+           id integer primary key AUTOINCREMENT,
+           doctor_id int not null,
+           doctor_name varchar(90) not null,
+           reason varchar(300),
+           foreign key(doctor_id) references doctorlist(doctor_id)
+)
+""")
+
+con.execute("""
+        create table if not exists book_appointment (
+        book_id integer primary key AUTOINCREMENT,
+        doctor_id int not null,
+        doctor_name varchar(100) not null,
+        specailist varchar(60) not null,
+        fullname varchar(100) not null,
+        address varchar(100) not null,
+        phone varchar(10) not null check (length(phone) = 10 and phone not glob '*[^0-9]*'),
+        gmail varchar(100) not null check (gmail like '_%@_%._%'),
+        day_name varchar(25),
+        appoint_time varchar(30) not null,
+        booking_data date default (current_date),
+        booking_time time default (current_time),
+        image longblob,
+        imagetype varchar(25),
+        status varchar(15) default('pending'),
+        username varchar(70) not null,
+        views varchar(10) default('show'),
+        foreign key(doctor_id) references doctorlist(doctor_id)
+        )
+""")
+
+con.execute("""
+       create table if not exists useraccount(
+       user_id integer primary key AUTOINCREMENT,
+       username varchar(80) not null unique,
+       passwords varchar(30) not null,
+       optcode varchar(6),
+       openaccount  date default (current_date),
+       opentime time default(current_time)
+       )
+""")
+
+con.execute("""
+       create table if not exists payments(
+       pay_id integer primary key AUTOINCREMENT,
+       booking_id int not null,
+       username  varchar(70) not null,
+       QR_image mediumblob not null,
+       image_type varchar(50),
+       amt decimal(10,2),
+       status varchar(40) default('pending'),
+       foreign key(booking_id) references book_appointment (book_id) 
+       )
+""")
+
+con.execute("""
+           create table if not exists feedback (
+           feedback_id integer primary key AUTOINCREMENT,
+           book_id int not null,
+           username varchar(90) not null,
+           fullname varchar(90) not null,
+           reason varchar(150) not null,
+           feedback varchar(500),
+           views varchar(10) not null default('show'),
+           foreign key(book_id) references book_appointment(book_id)
+           )
+""")
+
+
+con.commit()
+con.close()
+
 
 @app.after_request
 def no_cache(response):
@@ -20,17 +135,12 @@ def no_cache(response):
 
 @app.context_processor
 def user_detect():
-    con = mysql.connector.connect(
-                                   host ='localhost',
-                                   user='root',
-                                   password ='password',
-                                   database ='doctorapplication'
-                            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     username = session.get("username")
     admin = session.get("admin")
     try:
-        cursor.execute("select book_id,reason,views from feedback where username =%s",(username,))
+        cursor.execute("select book_id,reason,views from feedback where username =?",(username,))
         data = cursor.fetchall()
     finally:
         cursor.close()
@@ -46,12 +156,7 @@ def fhome():
 
 @app.route("/ffinddoctr",methods = ["GET","POST"])
 def f_finddoctor():
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     cursor.execute("select * from doctorlist;")
     data = cursor.fetchall()
@@ -76,9 +181,9 @@ def f_finddoctor():
             input_data = request.form.get("input")
             pattern = "%"+input_data+"%"
             
-            con = get_connection()
+            con = sqlite3.connect(DB)
             cursor = con.cursor()
-            cursor.execute("SELECT * FROM doctorlist WHERE name like %s OR specailist LIKE %s ",(pattern,pattern))
+            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specailist LIKE ? ",(pattern,pattern))
             data = cursor.fetchall()
             cursor.close()
             con.close()
@@ -144,12 +249,7 @@ def admin_home():
 def add_doctor():
     if 'admin' not in session:
         return redirect(url_for('login'))
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         cursor.execute("select * from doctorlist;")
@@ -174,9 +274,9 @@ def add_doctor():
             input_data = request.form.get("input")
             pattern = "%"+input_data+"%"
             
-            con = get_connection()
+            con = sqlite3.connect(DB)
             cursor = con.cursor()
-            cursor.execute("SELECT * FROM doctorlist WHERE name like %s OR specailist LIKE %s ",(pattern,pattern))
+            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specailist LIKE ? ",(pattern,pattern))
             data = cursor.fetchall()
             
             doctor=[]
@@ -206,18 +306,13 @@ def add_doctor():
 
 @app.route("/status",methods=["GET","POST"])
 def status():
-    con = mysql.connector.connect(
-                   host ='localhost',
-                   user='root',
-                   password ='password',
-                   database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =="POST":
             select_status = request.form.get("selectstatus","").strip()
             doctor_id = request.form.get("doctor_id","")
-            cursor.execute("update doctorlist set status =%s where doctor_id =%s",(select_status,doctor_id))
+            cursor.execute("update doctorlist set status =? where doctor_id =?",(select_status,doctor_id))
             con.commit()
             
             return redirect(url_for('add_doctor'))
@@ -232,12 +327,7 @@ def status():
 def adding_doctor():
     if 'admin' not in session:
         return redirect(url_for('login'))
-    con = mysql.connector.connect(
-                       host ='localhost',
-                       user='root',
-                       password ='password',
-                       database ='doctorapplication'
-                )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =="POST":
@@ -263,16 +353,16 @@ def adding_doctor():
                 flash("Please fill the all field ! ","error")
                 return render_template("adddoctor.html")
             
-            cursor.execute("select count(*) from doctorlist where name =%s and specailist =%s",   (doctor_name,doctor_sp))
+            cursor.execute("select count(*) from doctorlist where name =? and specalist =?",   (doctor_name,doctor_sp))
             exists = cursor.fetchone()[0]
             if exists:
                 flash(f"{doctor_name} is already available", "error")
                 return redirect(url_for('adding_doctor'))
             
-            cursor.execute("INSERT INTO doctorlist (image,imagetype,name,specailist,year,rating,fees) VALUES (%s,%s,%s,%s,%s,%s,%s)",(image_data,image_type,doctor_name,doctor_sp,years,rating,fees))
+            cursor.execute("INSERT INTO doctorlist (image,imagetype,name,specalist,year,rating,fees) VALUES (?,?,?,?,?,?,?)",(image_data,image_type,doctor_name,doctor_sp,str(years),rating,str(fees)))
             doctor_id = cursor.lastrowid 
             
-            cursor.execute("insert into doctoravailability (doctor_id,doctor_name,months,day_1,day_2,    day_3,from_time,to_time) values (%s,%s,%s,%s,%s,%s,%s,%s)",(doctor_id,doctor_name,months,    day_one,day_two,day_three,from_time,to_time))
+            cursor.execute("insert into doctoravailability (doctor_id,doctor_name,months,day_1,day_2,day_3,from_time,to_time) values (?,?,?,?,?,?,?,?)",(doctor_id,doctor_name,months,day_one,day_two,day_three,from_time,to_time))
             
             con.commit()  
                 
@@ -300,12 +390,7 @@ def edit():
     doctor_id = request.args.get("doctor_id") or request.form.get('doctor_id')
     print(doctor_id)
     
-    con = mysql.connector.connect(
-                                    host ='localhost',
-                                    user='root',
-                                    password ='password',
-                                    database ='doctorapplication'
-                                )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     
     try:    
@@ -328,17 +413,17 @@ def edit():
                 to_time =request.form.get("time_to","")
                 
                 if image_type == 'application/octet-stream':
-                    cursor.execute("update doctorlist set name=%s,specailist=%s, year =%s,rating=%s,fees=%s where doctor_id =%s",(doctor_name,doctor_sp,years,rating,fees,doctor_id))
+                    cursor.execute("update doctorlist set name=?,specalist=?, year =?,rating=?,fees=? where doctor_id =?",(doctor_name,doctor_sp,str(years),rating,str(fees),doctor_id))
                     
-                    cursor.execute("update doctoravailability set months=%s,day_1=%s,day_2=%s,    day_3=%s,from_time=%s,to_time=%s where doctor_id =%s",(months,day_one,day_two, day_three,from_time,to_time,doctor_id))
+                    cursor.execute("update doctoravailability set months=?,day_1=?,day_2=?,day_3=?,from_time=?,to_time=? where doctor_id =?",(months,day_one,day_two, day_three,from_time,to_time,doctor_id))
                     con.commit()
                     flash("doctor Data uploaded successfully","Error")
                     return redirect(url_for('edit',doctor_id=doctor_id))
                     
                 
-                cursor.execute("update doctorlist set image=%s,imagetype=%s,name=%s,specailist=%s,year =%s,rating=%s,fees=%s where doctor_id =%s",(image_data,image_type,doctor_name,doctor_sp,years,rating,fees,doctor_id))
+                cursor.execute("update doctorlist set image=?,imagetype=?,name=?,specalist=?,year =?,rating=?,fees=? where doctor_id =?",(image_data,image_type,doctor_name,doctor_sp,str(years),rating,str(fees),doctor_id))
                 
-                cursor.execute("update doctoravailability set months=%s,day_1=%s,day_2=%s,day_3=%s,from_time=%s,to_time=%s where doctor_id =%s",(months,day_one,day_two,day_three,from_time,to_time,doctor_id))
+                cursor.execute("update doctoravailability set months=?,day_1=?,day_2=?,day_3=?,from_time=?,to_time=? where doctor_id =?",(months,day_one,day_two,day_three,from_time,to_time,doctor_id))
                 con.commit()
                 
             except mysql.connector.IntegrityError as e:
@@ -349,7 +434,7 @@ def edit():
             flash("doctor Data uploaded successfully","Error")
             return redirect(url_for('edit',doctor_id=doctor_id))
         
-        cursor.execute("select * from doctorlist where doctor_id = %s",(doctor_id,))
+        cursor.execute("select * from doctorlist where doctor_id = ?",(doctor_id,))
         doctor_data = cursor.fetchall()
         doctor = []
         for i in doctor_data:
@@ -363,7 +448,7 @@ def edit():
                 'rating':i[6],
                 'fees':i[7],
             })
-        cursor.execute("select*from doctoravailability where doctor_id = %s",(doctor_id,))
+        cursor.execute("select*from doctoravailability where doctor_id = ?",(doctor_id,))
         datas = cursor.fetchall()
         
         return render_template("aedit.html",results= doctor,datas= datas,doctor_id=doctor_id)
@@ -380,12 +465,7 @@ def edit():
         
 @app.route("/admin/delete",methods=["GET","POST"])
 def del_doctor():
-    con = mysql.connector.connect(
-                                        host ='localhost',
-                                        user='root',
-                                        password ='password',
-                                        database ='doctorapplication'
-                                    )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         cursor.execute("select * from doctorlist;")
@@ -407,8 +487,8 @@ def del_doctor():
             })
         if request.method =='POST':
             doctor_id = request.form.get("doctor_id","")
-            cursor.execute("delete from doctoravailability where doctor_id = %s",(doctor_id,))
-            cursor.execute("delete from doctorlist where doctor_id = %s",(doctor_id,))
+            cursor.execute("delete from doctoravailability where doctor_id = ?",(doctor_id,))
+            cursor.execute("delete from doctorlist where doctor_id = ?",(doctor_id,))
             con.commit()
             
             return redirect(url_for('add_doctor'))
@@ -425,22 +505,17 @@ def del_doctor():
 def edit_reason():
     if 'admin' not in session:
         return redirect(url_for('login'))
-    con = mysql.connector.connect(
-                                            host ='localhost',
-                                            user='root',
-                                            password ='password',
-                                            database ='doctorapplication'
-                                        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     doctor_id = request.args.get("doctor_id","") or request.form.get("doctor_id","")
     
     try:
-        cursor.execute("select count(*) from doctor_reason where doctor_id =%s",(doctor_id,))
+        cursor.execute("select count(*) from doctor_reason where doctor_id =?",(doctor_id,))
         row = cursor.fetchone()
         d_data = row[0] if row else None
-        cursor.execute("select name from doctorlist where doctor_id=%s",(doctor_id,))
+        cursor.execute("select name from doctorlist where doctor_id=?",(doctor_id,))
         d_name = cursor.fetchone()[0]
-        cursor.execute("select reason from doctor_reason where doctor_id =%s",(doctor_id,))
+        cursor.execute("select reason from doctor_reason where doctor_id =?",(doctor_id,))
         row_reason = cursor.fetchone()
         reason_d = row_reason[0] if row_reason else None
         if request.method == 'POST':
@@ -451,12 +526,12 @@ def edit_reason():
                 return redirect(url_for('edit_reason',doctor_id=doctor_id))
             
             if d_data == 0 or None :
-                cursor.execute("insert into doctor_reason (doctor_id,doctor_name,reason) values(%s,%s,%s)",(doctor_id,d_name,d_reason))
+                cursor.execute("insert into doctor_reason (doctor_id,doctor_name,reason) values(?,?,?)",(doctor_id,d_name,d_reason))
                 con.commit()
                 flash("Reason Added Successfully !","success")
                 return redirect(url_for('edit_reason',doctor_id=doctor_id))
             
-            cursor.execute("update doctor_reason set reason = %s where doctor_id = %s",(d_reason,doctor_id))
+            cursor.execute("update doctor_reason set reason = ? where doctor_id = ?",(d_reason,doctor_id))
             con.commit()
             flash("reason update successfully !","success")
             return redirect(url_for('edit_reason',doctor_id=doctor_id))
@@ -476,12 +551,7 @@ def a_appointment():
     if 'admin' not in session:
         return redirect(url_for('login'))
     
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         cursor.execute("SELECT * FROM book_appointment")
@@ -523,17 +593,12 @@ def a_appointment():
 def admin_approve():
     if 'admin' not in session:
         return redirect(url_for('login'))
-    con = mysql.connector.connect(
-                host ='localhost',
-                user='root',
-                password ='password',
-                database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     booked_id = request.args.get("book_id","")
     
     try:
-        cursor.execute("select * from book_appointment where book_id = %s",(booked_id,))
+        cursor.execute("select * from book_appointment where book_id = ?",(booked_id,))
         data = cursor.fetchall()
         data_1 = []
         for i in data:
@@ -557,7 +622,7 @@ def admin_approve():
                         'username':i[15]
             })
         
-        cursor.execute("select * from payments where booking_id =%s",(booked_id,))
+        cursor.execute("select * from payments where booking_id =?",(booked_id,))
         data1 = cursor.fetchall()
         data_2 =[]
         for i in data1:
@@ -577,12 +642,7 @@ def admin_approve():
 
 @app.route("/admin/reject",methods=["GET","POST"])
 def admin_reject():
-    con = mysql.connector.connect(
-                   host ='localhost',
-                   user='root',
-                   password ='password',
-                   database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =='POST':
@@ -599,11 +659,11 @@ def admin_reject():
             
             status = 'rejected'
                         
-            cursor.execute("update book_appointment set status =%s where book_id =%s",(status,book_id))
+            cursor.execute("update book_appointment set status =? where book_id =?",(status,book_id))
                         
-            cursor.execute("update payments set status =%s where booking_id =%s",(status,book_id))
+            cursor.execute("update payments set status =? where booking_id =?",(status,book_id))
             
-            cursor.execute("insert into feedback (book_id,username,fullname,reason,feedback) values(%s,%s,%s,%s,%s)",(book_id,username,fullname,reason,feedback))
+            cursor.execute("insert into feedback (book_id,username,fullname,reason,feedback) values(?,?,?,?,?)",(book_id,username,fullname,reason,feedback))
             
             con.commit()
             return redirect(url_for('a_appointment'))
@@ -625,12 +685,7 @@ def admin_reject():
         
 @app.route("/admin/accept",methods=["GET","POST"])
 def admin_accept():
-    con = mysql.connector.connect(
-                   host ='localhost',
-                   user='root',
-                   password ='password',
-                   database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =='POST':
@@ -645,11 +700,11 @@ def admin_accept():
             
             status = 'confirmed'
             
-            cursor.execute("update book_appointment set status =%s where book_id =%s",(status,book_id))
+            cursor.execute("update book_appointment set status =? where book_id =?",(status,book_id))
             
-            cursor.execute("update payments set status =%s where booking_id =%s",(status,book_id))
+            cursor.execute("update payments set status =? where booking_id =?",(status,book_id))
             
-            cursor.execute("insert into feedback (book_id,username,fullname,reason) values(%s,%s,%s,%s)",(book_id,username,fullname,reason))
+            cursor.execute("insert into feedback (book_id,username,fullname,reason) values(?,?,?,?)",(book_id,username,fullname,reason))
             
             con.commit()
             return redirect(url_for('a_appointment'))
@@ -709,12 +764,7 @@ def forgot():
 
 @app.route("/newpassword",methods=["GET","POST"])
 def newpassword():
-    con = mysql.connector.connect(
-                                host ='localhost',
-                                user='root',
-                                password ='password',
-                                database ='doctorapplication'
-                            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     
     try:
@@ -730,14 +780,14 @@ def newpassword():
                 return redirect(url_for('newpassword'))
             
                         
-            cursor.execute("select user_id FROM useraccount where phone =%s",(phone,))
+            cursor.execute("select user_id FROM useraccount where phone =?",(phone,))
             user_id = cursor.fetchone()[0]
             
             if not user_id:
                 flash("phone number is not match","error")
                 return redirect(url_for('newpassword'))
             
-            cursor.execute("update useraccount set password=%s where user_id=%s",(password,user_id))
+            cursor.execute("update useraccount set password=? where user_id=?",(password,user_id))
             con.commit()
             flash("New password create successfully ! ","success")
             return redirect(url_for("login"))
@@ -764,21 +814,16 @@ def passwords():
 def history():
     if 'username' not in session:
         return redirect(url_for("fhome"))
-    con = mysql.connector.connect(
-                               host ='localhost',
-                               user='root',
-                               password ='password',
-                               database ='doctorapplication'
-                        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     username = session.get("username")
     
     try:
-        cursor.execute("SELECT COUNT(*) FROM book_appointment where views =%s and username=%s ",('show',username))
+        cursor.execute("SELECT COUNT(*) FROM book_appointment where views =? and username=? ",('show',username))
         total = cursor.fetchone()[0]
-        cursor.execute("select COUNT(*) FROM book_appointment where status =%s and username =%s ",('confirmed',username,))
+        cursor.execute("select COUNT(*) FROM book_appointment where status =? and username =? ",('confirmed',username,))
         t_complete = cursor.fetchone()[0]
-        cursor.execute("select COUNT(*) FROM book_appointment where status =%s and username =%s ",('rejected',username))
+        cursor.execute("select COUNT(*) FROM book_appointment where status =? and username =? ",('rejected',username))
         cancel_t = cursor.fetchone()[0]
         
         page = request.args.get("page",1,type=int)
@@ -788,7 +833,7 @@ def history():
         offset = (page-1)*per_page
         total_page = max(1,math.ceil(total/per_page))
        
-        cursor.execute("select * from book_appointment where username = %s limit %s offset %s",(username,per_page,offset))
+        cursor.execute("select * from book_appointment where username = ? limit ? offset ?",(username,per_page,offset))
         data = cursor.fetchall()
     except mysql.connector.Error as e:
         flash("error relate to database","error")
@@ -803,15 +848,10 @@ def history():
 ## delete history data
 @app.route("/deletehistory/<int:book_id>",methods=["GET","POST"])
 def deleteHistory(book_id):
-    con = mysql.connector.connect(
-                                   host ='localhost',
-                                   user='root',
-                                   password ='password',
-                                   database ='doctorapplication'
-                            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:   
-        cursor.execute("update book_appointment set views =%s where book_id =%s",('hide',book_id))
+        cursor.execute("update book_appointment set views =? where book_id =?",('hide',book_id))
         con.commit()
     except mysql.connector.Error as e:
         print(f"database error : {e}")
@@ -827,17 +867,12 @@ def deleteHistory(book_id):
 
 @app.route("/profile",methods=["GET"])
 def profile():
-    con = mysql.connector.connect(
-                           host ='localhost',
-                           user='root',
-                           password ='password',
-                           database ='doctorapplication'
-                    )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     username = session.get("username")
 
     try:
-        cursor.execute("select * from useraccount where username =%s",(username,))
+        cursor.execute("select * from useraccount where username =?",(username,))
         data = cursor.fetchall()
     except mysql.connector.Error as E:
         flash("Database connection Error ","error")
@@ -854,12 +889,7 @@ def password_changed():
     if "username" not in session:
         return redirect(url_for("fhome"))
     
-    con = mysql.connector.connect(
-                       host ='localhost',
-                       user='root',
-                       password ='password',
-                       database ='doctorapplication'
-                )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =="POST":
@@ -871,7 +901,7 @@ def password_changed():
                 flash("please write the password first ","error")
                 return redirect(url_for("password_changed"))
             
-            cursor.execute("select user_id FROM useraccount where passwords =%s",(old_pass,))
+            cursor.execute("select user_id FROM useraccount where passwords =?",(old_pass,))
             data = cursor.fetchone()
             
             if data is None:
@@ -884,7 +914,7 @@ def password_changed():
                 flash("New password is not match","error")
                 return redirect(url_for("password_changed"))
             
-            cursor.execute("update useraccount set passwords=%s where user_id = %s",(re_pass,user_id));
+            cursor.execute("update useraccount set passwords=? where user_id = ?",(re_pass,user_id));
             con.commit()
             flash("Password changed successfully ! ","success")
             
@@ -916,12 +946,7 @@ def login_account():
     if 'username' in session:
         return redirect(url_for("home"))
     
-    con = mysql.connector.connect(
-                   host ='localhost',
-                   user='root',
-                   password ='password',
-                   database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =="POST":
@@ -937,10 +962,10 @@ def login_account():
                 return redirect(url_for('admin_home'))
             print(username,password)
                 
-            cursor.execute("SELECT COUNT(*) FROM useraccount where username =%s",(username,))
+            cursor.execute("SELECT COUNT(*) FROM useraccount where username =?",(username,))
             user_value = cursor.fetchone()[0]
             
-            cursor.execute("SELECT COUNT(*) FROM useraccount where passwords =%s",(password,))
+            cursor.execute("SELECT COUNT(*) FROM useraccount where passwords =?",(password,))
             password_value = cursor.fetchone()[0]
             
             
@@ -980,10 +1005,13 @@ def send_code(to_email):
     msg["Subject"] = "your verification code"
     msg["From"] = sender
     msg["To"] = to_email
+    msg["Message-ID"] = make_msgid()
+    msg["Date"] = formatdate(localtime=True)
+    
     msg.set_content(f" Your code is {code}. IT expires in 60 sec")
     
     
-    with smtplib.SMTP_SSL("smtp.gmail.com",465) as s:
+    with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=60) as s:
         s.login(sender,app_password)
         s.send_message(msg)
     
@@ -991,12 +1019,7 @@ def send_code(to_email):
 
 @app.route("/send_code",methods=["GET","POST"])
 def new_account():
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         if request.method =="POST":
@@ -1019,7 +1042,7 @@ def new_account():
                 flash("Password must be at least 6 characters long","error")
                 return redirect(url_for("new_account"))
             
-            cursor.execute("select count(*) from useraccount where username = %s limit 1",(gmail,))
+            cursor.execute("select count(*) from useraccount where username = ? limit 1",(gmail,))
             data = cursor.fetchone()[0]
             if data == 1:
                 flash(f"{gmail} is already in used","error")
@@ -1066,18 +1089,13 @@ def verify():
         flash("Too many attempts. Please sign up again.", "error")
         return redirect(url_for('new_account'))
     
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     if request.form.get("code", "").strip() != session.get("otp"):
         flash("Wrong code", "error")
         return redirect(url_for("verification"))
     try:
-       cursor.execute("insert into useraccount (username,passwords,optcode) values(%s,%s,%s)",   (session["pending_email"], session["pending_pass"],session["otp"]))       
+       cursor.execute("insert into useraccount (username,passwords,optcode) values(?,?,?)",   (session["pending_email"], session["pending_pass"],session["otp"]))       
        con.commit()
          
     finally:
@@ -1086,16 +1104,8 @@ def verify():
     for k in ("otp", "otp_time", "otp_tries", "pending_email", "pending_pass"):
         session.pop(k, None)            
     
-    return render_template(url_for("login"))
+    return redirect(url_for("login"))
 
-
-def get_connection():
-    return mysql.connector.connect(
-           host ='localhost',
-           user='root',
-           password ='password',
-           database ='doctorapplication'
-    )
 
 
 ### show all data  relate doctor ....
@@ -1104,12 +1114,7 @@ def get_connection():
 def show():
     if "username" not in session:
         return redirect(url_for("fhome"))
-    con = mysql.connector.connect(
-           host ='localhost',
-           user='root',
-           password ='password',
-           database ='doctorapplication'
-    )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
         cursor.execute("select * from doctorlist;")
@@ -1133,9 +1138,9 @@ def show():
             input_data = request.form.get("input")
             pattern = "%"+input_data+"%"
             
-            con = get_connection()
+            con = sqlite3.connect(DB)
             cursor = con.cursor()
-            cursor.execute("SELECT * FROM doctorlist WHERE name like %s OR specailist LIKE %s ",(pattern,pattern))
+            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specalist LIKE ? ",(pattern,pattern))
             data = cursor.fetchall()
             cursor.close()
             con.close()
@@ -1171,14 +1176,9 @@ def show():
 def disable(doctor_id):
     if "username" not in session:
         return redirect(url_for("gotologin"))
-    con = mysql.connector.connect(
-               host ='localhost',
-               user='root',
-               password ='password',
-               database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
-    cursor.execute("select reason from doctor_reason where doctor_id = %s", (doctor_id,))
+    cursor.execute("select reason from doctor_reason where doctor_id = ?", (doctor_id,))
     data = cursor.fetchone()[0]
     return render_template("disable.html",data = data)
     
@@ -1189,20 +1189,19 @@ def disable(doctor_id):
 def take_appointment(doctor_id):
     if "username" not in session:
         return redirect(url_for("gotologin"))
-    con = mysql.connector.connect(
-           host ='localhost',
-           user='root',
-           password ='password',
-           database ='doctorapplication'
-    )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
-    cursor.execute("select * from  doctoravailability where doctor_id = %s;",(doctor_id,))
+    cursor.execute("select * from  doctoravailability where doctor_id = ?;",(doctor_id,))
     data = cursor.fetchall()
-    
+    time_a=[]
+    for i in data:
+            start =datetime.strptime(i[7], "%H:%M").strftime("%I:%M %p")
+            end = datetime.strptime(i[8], "%H:%M").strftime("%I:%M %p")
+            time_a.append((start,end))
     cursor.close()
     con.close()
     
-    return render_template("book.html",results = data)
+    return render_template("book.html",results = data,time_a=time_a)
 
 # image relate worked
 app.config['MAX_CONTENT_LENGTH'] = 8 * 1024*1024
@@ -1213,16 +1212,24 @@ app.config['MAX_CONTENT_LENGTH'] = 8 * 1024*1024
 def fillforms(): 
     
     doctor_id = request.values.get("doctor_id", "").strip()   # works for GET and POST
-    con = get_connection()
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
-        cursor.execute("select * from  doctorlist where doctor_id = %s", (doctor_id,))
+        cursor.execute("select * from  doctorlist where doctor_id = ?", (doctor_id,))
         data = cursor.fetchall()
         
-        cursor.execute("select * from  doctoravailability where doctor_id = %s",(doctor_id,))
+        cursor.execute("select * from  doctoravailability where doctor_id = ?",(doctor_id,))
         data2 = cursor.fetchall()
+        time_a=[]
+        for i in data2:
+            start =datetime.strptime(i[7], "%H:%M").strftime("%I:%M %p")
+            end = datetime.strptime(i[8], "%H:%M").strftime("%I:%M %p")
+            time_a.append((start,end))
         
-        cursor.execute("select time_format(from_time, '%h:%i %p'),time_format(to_time, '%h:%i %p')  from doctoravailability WHERE doctor_id = %s",(doctor_id,))
+        
+        cursor.execute("""
+                      select strftime('%H:%M', from_time) || case when cast(strftime('%H', from_time) as integer) < 12 then ' AM' else ' PM' end,
+                    strftime('%H:%M', to_time) || case when cast(strftime('%H', to_time) as integer) < 12 then ' AM' else 'PM' end from doctoravailability WHERE doctor_id = ?""", (doctor_id,))
         time_data = cursor.fetchall()
         
         if not data:
@@ -1241,6 +1248,8 @@ def fillforms():
         from_t = time_data[0][0]
         to_t = time_data[0][1]
         username = session.get("username")
+        
+        
             
         if request.method =='POST':
             fullname = request.form.get("named","").strip()
@@ -1252,7 +1261,6 @@ def fillforms():
             email = request.form.get("email","").strip().lower() 
             fulladdress = district+" "+municipality+" "+ward
             fulldate = a_date+" "+day
-    
             appoint_t = f"{from_t} - {to_t}"
             
             # print({ "named": fullname, "district": district, "day": day,"Municipality": municipality, "ward": ward,"phone": phone, "email": email, "doctor_name": doctor_name})
@@ -1262,44 +1270,45 @@ def fillforms():
             image_data = f.read()
             image_type = f.mimetype
             
+            
             if not image_data and image_type:
                 flash("image isnot insert ","error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
                 
             
             if not all([fullname,username,district,municipality,ward,day,phone,email,doctor_name,doctor_specialist]):
                 flash("Please fill all fields", "error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
             
             
             if not re.fullmatch(r"9[78][0-9]{8}",phone):
                 flash("Enter a valid 10 digit phone number", "error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
         
             if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
                 flash("Enter a valid email address", "error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
             
-            cursor.execute("select count(*) from book_appointment where  (doctor_id =%s and day_name = %s) and status = %s",(doctor_id,day,'confirmed'))
+            cursor.execute("select count(*) from book_appointment where  (doctor_id =? and day_name = ?) and status = ?",(doctor_id,day,'confirmed'))
             
             book_seat = cursor.fetchone()[0]
             
             if book_seat == 8 :
                 flash(f"Sorry! All 8 appointment slots for this {day} are already booked. Please select another day. Thank you for your understanding!","error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
 
             
-            cursor.execute("SELECT 1 FROM book_appointment WHERE doctor_name = %s AND phone = %s AND day_name = %s AND booking_time >= NOW() - INTERVAL 24 HOUR  LIMIT 1",(doctor_name,phone,day))
+            cursor.execute("SELECT 1 FROM book_appointment WHERE doctor_name = ? AND phone = ? AND day_name = ? AND datetime(booking_data || ' ' || booking_time) >= datetime('now', '-24 hours') LIMIT 1", (doctor_name, phone, day))
             if cursor.fetchone():
                 flash("You already booked this doctor for that day", "error")
-                return render_template("book.html",doctor_id=doctor_id,results=data2)
+                return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
             
             
-            cursor.execute("insert into book_appointment (doctor_id,doctor_name,specailist,fullname,address,phone,gmail,day_name,appoint_time,image,imagetype,username) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s);",(doctor_id,doctor_name,doctor_specialist,fullname,fulladdress,phone,email,fulldate,appoint_t,img,img_type,username))
+            cursor.execute("insert into book_appointment (doctor_id,doctor_name,specailist,fullname,address,phone,gmail,day_name,appoint_time,image,imagetype,username) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",(doctor_id,doctor_name,doctor_specialist,fullname,fulladdress,phone,email,fulldate,appoint_t,img,img_type,username))
             book_id =  cursor.lastrowid
             print(book_id)
             
-            cursor.execute("insert into payments (booking_id,username,QR_image,image_type,amt) values (%s,%s,%s,%s,%s)",(book_id,username,image_data,image_type,doctor_fee))
+            cursor.execute("insert into payments (booking_id,username,QR_image,image_type,amt) values (?,?,?,?,?)",(book_id,username,image_data,image_type,doctor_fee))
              
             con.commit() 
             
@@ -1308,19 +1317,19 @@ def fillforms():
     except Exception as e:
         con.rollback()
         flash(f"Error : {e}","error")
-        return render_template("book.html",doctor_id=doctor_id,results=data2)
+        return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
         
     
     except mysql.connector.Error as e:
         flash(f"unable to connect the database {e}","error")
-        return render_template("book.html",doctor_id=doctor_id,results=data2)
+        return render_template("book.html",doctor_id=doctor_id,results=data2,time_a=time_a)
         
             
     finally:
         cursor.close()
         con.close()
-        
-    return render_template("book.html",results=data2)
+    print(time_a)    
+    return render_template("book.html",results=data2,time_a=time_a)
         
 
 @app.route("/booked_s",methods =["GET"])
@@ -1332,15 +1341,10 @@ def booked():
 def show_Appoint():
     if "username" not in session:
         return redirect(url_for("fhome"))
-    con = mysql.connector.connect(
-           host ='localhost',
-           user='root',
-           password ='password',
-           database ='doctorapplication'
-    )
+    con = sqlite3.connect(DB)
     try:
         cursor = con.cursor()
-        cursor.execute("SELECT * FROM book_appointment WHERE TIMESTAMP(booking_data, booking_time) >= NOW() -INTERVAL 24 HOUR AND TIMESTAMP(booking_data, booking_time) <= NOW()")
+        cursor.execute("SELECT * FROM book_appointment WHERE datetime(booking_data || ' ' || booking_time) >= datetime('now', '-24 hours') AND datetime(booking_data || ' ' || booking_time) <= datetime('now')")
         alldata = cursor.fetchall()
         appointment_list = []
         for i in alldata:
@@ -1365,7 +1369,7 @@ def show_Appoint():
         if request.method =='POST':
                 input = request.form.get("input","").strip()
                 pattern ="%"+input+"%"
-                cursor.execute("select * from book_appointment where (doctor_name like %s or fullname like %s) and TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() ",    (pattern,pattern))
+                cursor.execute("select * from book_appointment where (doctor_name like ? or fullname like ?) and TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() ",    (pattern,pattern))
                 data = cursor.fetchall()
                 data_1 = []
                 for i in data:
@@ -1418,17 +1422,12 @@ def show_Appoint():
 
 @app.route("/view")
 def views():
-    con = mysql.connector.connect(
-            host ='localhost',
-            user='root',
-            password ='password',
-            database ='doctorapplication'
-        )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     booked_id = request.args.get("book_id","")
     
     try:
-        cursor.execute("select * from book_appointment where book_id = %s",(booked_id,))
+        cursor.execute("select * from book_appointment where book_id = ?",(booked_id,))
         data = cursor.fetchall()
         data_1 = []
         for i in data:
@@ -1453,7 +1452,7 @@ def views():
                          'username':i[15]
             })
         
-        cursor.execute("select * from payments where booking_id =%s",(booked_id,))
+        cursor.execute("select * from payments where booking_id =?",(booked_id,))
         data1 = cursor.fetchall()
         data_2 =[]
         for i in data1:
@@ -1464,13 +1463,13 @@ def views():
                 'fees':i[5]
             })     
         
-        cursor.execute("select feedback from feedback where book_id =%s",(booked_id,))
-        data_3 = cursor.fetchall()
+        cursor.execute("select feedback from feedback where book_id =?",(booked_id,))
+        data_3 = cursor.fetchone()
         resp=''
-        if not data_3:
+        if  not data_3:
             resp='' 
         else:
-            resp = data_3[0][0]
+            resp = data_3[0]
             
     
     finally:
@@ -1481,16 +1480,11 @@ def views():
 
 @app.route("/hide/<int:fd_id>",methods=["GET","POST"])
 def hide_d(fd_id):
-    con = mysql.connector.connect(
-                host ='localhost',
-                user='root',
-                password ='password',
-                database ='doctorapplication'
-            )
+    con = sqlite3.connect(DB)
     cursor = con.cursor()
     
     try:
-        cursor.execute("update feedback set views=%s where book_id=%s",('hide',fd_id,))
+        cursor.execute("update feedback set views=? where book_id=?",('hide',fd_id,))
         con.commit()
     except mysql.connector.Error as e:
         print(f"database error : {e}")

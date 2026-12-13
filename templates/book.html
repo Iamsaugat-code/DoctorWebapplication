@@ -72,7 +72,9 @@
             </div>
             <div>
               <p class="text-slate-500 text-[13px]">AVAILABLE Time</p>
-              <h3 class="font-semibold  text-[16px]">{{i[7]}} to {{i[8]}}</h3>
+              {% for i in time_a %}
+              <h3 class="font-semibold  text-[16px]">{{i[0]}} to {{i[1]}}</h3>
+              {% endfor %}
             </div>
           </div>
 
@@ -248,7 +250,7 @@
               >
               <option value="">Select ward</option>
               {% for num in ['01','02','03','04','05','06','07','08','09','10','11','12','13','14'] %}
-                <option value="{{num}}" {% if request.form.get('ward') == num %} selected {% endif %} >word-{{num}}</option>
+                <option value="{{num}}" {% if request.form.get('ward') == num %} selected {% endif %} >ward-{{num}}</option>
               {%  endfor %}
               </select>
             </div>

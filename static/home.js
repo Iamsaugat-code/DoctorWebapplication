@@ -1,30 +1,30 @@
-const btn1 = document.querySelector("#menubtn")
-const menu1 = document.querySelector("#menus")
-const arrow = document.getElementById("arrow");
+// const btn1 = document.querySelector("#menubtn")
+// const menu1 = document.querySelector("#menus")
+// const arrow = document.getElementById("arrow");
 
-btn1.addEventListener("click",(e)=>{
-    e.stopPropagation()
-    menu1.classList.toggle("hidden")
-    arrow.classList.toggle("fa-sort-down")
-    arrow.classList.toggle("fa-sort-up")
+// btn1.addEventListener("click",(e)=>{
+//     e.stopPropagation()
+//     menu1.classList.toggle("hidden")
+//     arrow.classList.toggle("fa-sort-down")
+//     arrow.classList.toggle("fa-sort-up")
 
-})
-menu1.addEventListener("click",(e)=>{
-e.stopPropagation()
-})
+// })
+// menu1.addEventListener("click",(e)=>{
+// e.stopPropagation()
+// })
 
-document.addEventListener("click",(e)=>{
-        menu1.classList.add("show")
-        label.forEach(el =>{
-            el.classList.add("show")
-        });
-});
+// document.addEventListener("click",(e)=>{
+//         menu1.classList.add("show")
+//         label.forEach(el =>{
+//             el.classList.add("show")
+//         });
+// });
 
-document.querySelectorAll('a[href="#"]').forEach(a=>{
-a.addEventListener("click",(e)=>{
-e.preventDefault()
-})
-});
+// document.querySelectorAll('a[href="#"]').forEach(a=>{
+// a.addEventListener("click",(e)=>{
+// e.preventDefault()
+// })
+// });
 
 const locked = document.querySelectorAll("#lock");
 const passowrd = document.querySelectorAll("#password");
@@ -46,7 +46,6 @@ btn.addEventListener("click", () => {
 });
 
 
-
 function deleteItem(id, btn) {
  fetch(`/hide/${id}`, { method: 'POST' })
     .then(res => {
@@ -61,3 +60,15 @@ function deletebook(id,btn){
     if (res.ok) document.getElementById(`row-${id}`).remove()
   })
 }
+
+
+const msg_box = document.getElementById("btn_mgs");
+
+msg_box.addEventListener("mouseenter", () => {
+  const badge = document.getElementById("count_tag")
+  if (badge) badge.remove();
+    
+    fetch("/marks_read", { method: "POST" })
+      .then(res => console.log(res.status));
+  });
+

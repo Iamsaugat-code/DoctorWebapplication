@@ -31,8 +31,8 @@
 
         <section class=" w-full flex gap-8">
 
-          <div class="w-[30%] shadow-md rounded-md p-6 border sticky top-6 self-start">
-          <h2 class="text-sm font-semibold text-black">Your appointment</h2>
+          <div class="w-[30%] shadow-md rounded-md p-6  border sticky top-6 self-start">
+          <h2 class="text-sm font-semibold text-black text-center">Doctor Available</h2>
 
           {% for i in results %}
 
@@ -84,8 +84,12 @@
               <i class="fa-solid fa-shield-halved mt-0.5 text-teal-700"></i>
               <p class="text-[13px] leading-5 text-slate-600">
                 <span class="font-semibold text-slate-800">Your information is safe.</span>
-                We only use your details for this appointment.
               </p>
+            </div>
+
+            <div class="">
+              <h2 class="mt-4 text-center font-semibold"> QR Payments </h2>
+              <img src="/static/Image/qr.png" alt="Qr Image" class=" h-[250px] w-full">
             </div>
 
           </div>

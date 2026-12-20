@@ -11,6 +11,7 @@ from decimal import Decimal
 import sqlite3
 from email.utils import make_msgid, formatdate
 from datetime import datetime
+from werkzeug.security import generate_password_hash,check_password_hash
 
 
 app = Flask(__name__)
@@ -86,16 +87,21 @@ con.execute("""
         )
 """)
 
+# con.execute("alter table useraccount rename to old_useraccount")
+
 con.execute("""
        create table if not exists useraccount(
        user_id integer primary key AUTOINCREMENT,
-       username varchar(80) not null unique,
-       passwords varchar(30) not null,
+       username varchar(150) not null unique,
+       passwords varchar(255) not null,
        optcode varchar(6),
        openaccount  date default (current_date),
        opentime time default(current_time)
        )
 """)
+
+# con.execute("insert into useraccount (username,passwords,optcode,openaccount,opentime) select username,passwords,optcode,openaccount,opentime from old_useraccount")
+# con.execute("drop table old_useraccount")
 
 con.execute("""
        create table if not exists payments(
@@ -119,9 +125,13 @@ con.execute("""
            reason varchar(150) not null,
            feedback varchar(500),
            views varchar(10) not null default('show'),
+           is_read tinyint default 0,
            foreign key(book_id) references book_appointment(book_id)
            )
 """)
+
+# con.execute(" update feedback set is_read=0")
+# con.execute("update feedback set views = 'show' ")
 
 
 con.commit()
@@ -142,14 +152,34 @@ def user_detect():
     try:
         cursor.execute("select book_id,reason,views from feedback where username =?",(username,))
         data = cursor.fetchall()
+        cursor.execute("select count(*) from feedback  where username = ? and is_read = ?",(username,0))
+        count_is_read = cursor.fetchone()[0]
     finally:
         cursor.close()
         con.close()
    
-    return {"listofdata":data,"username":username}
+    return {"listofdata":data,"username":username,"is_read":count_is_read}
+
+@app.route("/marks_read",methods=["POST"])
+def mark_read():
+    con  = sqlite3.connect(DB)
+    cursor = con.cursor()
+    try:
+        cursor.execute("update feedback set is_read = 1")
+        con.commit()
+    except Exception as e :
+        print(e)
+    finally:
+        cursor.close()
+        con.close()
+    print("success")
+        
+    return ''
+    
 
 # this is relate to the none user page 
 # front Home 
+
 @app.route("/")
 def fhome():
     return render_template("fhome.html")
@@ -762,6 +792,29 @@ def create_new():
 def forgot():
     return render_template("forgot.html")
 
+sender = os.environ.get("GMAIL_SENDER")
+app_password = os.environ.get("GMAIL_APP_PASSWORD")
+
+def sends_code(to_email):
+    code = str(random.randint(100000,999999))
+    session['otp'] = code
+    session['otp_time'] = time.time()
+    session['otp_tries'] = 0
+    
+    msg = EmailMessage()
+    msg['Subject'] = 'verification code for new Password'
+    msg['From'] = sender
+    msg['to'] = to_email
+    msg["Message-ID"] = make_msgid()
+    msg["Date"] = formatdate(localtime=True)
+    
+    msg.set_content(f"Your password changed verification code is {code} . It expires in 80 sec")
+    
+    with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=60) as s:
+        s.login(sender,app_password)
+        s.send_message(msg)     
+
+
 @app.route("/newpassword",methods=["GET","POST"])
 def newpassword():
     con = sqlite3.connect(DB)
@@ -769,28 +822,49 @@ def newpassword():
     
     try:
         if request.method =='POST':
-            phone = request.form.get("phone","").strip()
+            gmail = request.form.get("gmail","").strip()
             password = request.form.get("password","").strip()
+            harsh_code = generate_password_hash(password)
             
-            if not all([phone,password]):
+            if not all([gmail,password]):
                 flash("fill the feild first","error")
                 return redirect(url_for('newpassword'))
-            if not re.fullmatch(r"[0-9]{10}",phone):
-                flash("Enter a valid 10 digit phone number", "error")
-                return redirect(url_for('newpassword'))
             
+            if not harsh_code:
+                flash("hash code is not generated : ")
+                return redirect(url_for('newpassword'))
+                  
+            
+            if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", gmail):
+                            flash("Enter a valid email address", "error")
+                            return redirect(url_for("newpassword"))              
                         
-            cursor.execute("select user_id FROM useraccount where phone =?",(phone,))
-            user_id = cursor.fetchone()[0]
+            if len(password) <8:
+                flash("Password must be at least 8 characters long","error")
+                return redirect(url_for("newpassword"))              
+
             
-            if not user_id:
-                flash("phone number is not match","error")
-                return redirect(url_for('newpassword'))
+            cursor.execute("select count(*) from useraccount where username = ? ",(gmail,))
+            data = cursor.fetchone()[0]
+            if data==0:
+                flash(f"{gmail} is not available ! ","error")
+                return redirect(url_for("newpassword"))              
+
             
-            cursor.execute("update useraccount set password=? where user_id=?",(password,user_id))
-            con.commit()
-            flash("New password create successfully ! ","success")
-            return redirect(url_for("login"))
+            # cursor.execute("update useraccount set password=? where username = ?",(harsh_code,gmail))
+            # con.commit()
+            # flash("New password create successfully ! ","success")
+            session["pending_email"] = gmail
+            session["pending_pass"]  = password
+            
+            try:
+                sends_code(gmail)
+            except Exception as e:
+                flash("Could not sent email. Check and try again")
+                return redirect(url_for('newpassword'))                                                         
+            
+            return redirect(url_for("verification"))
+        
     except mysql.connector.Error as e :
         flash("connection error","error")
         return redirect(url_for('newpassword'))
@@ -897,24 +971,32 @@ def password_changed():
             new_pass = request.form.get("newpassword","").strip()
             re_pass = request.form.get("password","").strip()
             
+            new_hash = generate_password_hash(new_pass)
+            username=session["username"]
+            
             if not all([old_pass,new_pass,re_pass]):
                 flash("please write the password first ","error")
                 return redirect(url_for("password_changed"))
-            
-            cursor.execute("select user_id FROM useraccount where passwords =?",(old_pass,))
-            data = cursor.fetchone()
-            
-            if data is None:
+            if not new_hash:
+                flash("Hash password is not generate ","error")
+                return redirect(url_for("password_changed"))
+                
+            cursor.execute("SELECT passwords FROM useraccount where username =?",(username,))
+            pass_row = cursor.fetchone()
+                        
+            if not check_password_hash(pass_row[0],old_pass):
                 flash("Your current password doesnot match","error")
                 return redirect(url_for("password_changed"))
             
-            user_id = data[0]
+            if len(new_pass) <8:
+                flash("Password must be at least 8 characters long","error")
+                return redirect(url_for("password_changed"))
             
             if new_pass != re_pass:
                 flash("New password is not match","error")
                 return redirect(url_for("password_changed"))
             
-            cursor.execute("update useraccount set passwords=? where user_id = ?",(re_pass,user_id));
+            cursor.execute("update useraccount set passwords=? where username = ?",(new_hash,username));
             con.commit()
             flash("Password changed successfully ! ","success")
             
@@ -925,16 +1007,13 @@ def password_changed():
         con.close()
     
     return render_template("password.html")
-              
-    
-    
+                     
 # lagout 
 @app.route("/logout",methods=["GET"])
 def logout():
     session.clear()
     return redirect(url_for("fhome"))
-    
-    
+       
 
 # this for the login page
 @app.route("/loginform",methods=["GET","POST"])
@@ -960,19 +1039,20 @@ def login_account():
             if username =='admin' and password=='admin123':
                 session["admin"] = username
                 return redirect(url_for('admin_home'))
-            print(username,password)
+            # print(username,password)
                 
             cursor.execute("SELECT COUNT(*) FROM useraccount where username =?",(username,))
             user_value = cursor.fetchone()[0]
             
-            cursor.execute("SELECT COUNT(*) FROM useraccount where passwords =?",(password,))
-            password_value = cursor.fetchone()[0]
             
+            cursor.execute("SELECT passwords FROM useraccount where username =?",(username,))
+            pass_row = cursor.fetchone()
             
-            if user_value >= 1 and password_value >= 1:
+            if pass_row and check_password_hash(pass_row[0],password):
                 session["username"] =username
                 return redirect(url_for("home"))
-            elif user_value >=1 and password_value ==0:
+            
+            elif user_value >=1 and not check_password_hash(pass_row[0],password):
                 flash("password is wrong ! ","error")
                 return redirect(url_for("login_account"))
             else:
@@ -992,9 +1072,6 @@ def login_account():
 
 # this is for the create account of the user
 
-sender = os.environ.get("GMAIL_SENDER")
-app_password = os.environ.get("GMAIL_APP_PASSWORD")
-
 def send_code(to_email):
     code = str(random.randint(100000,999999))
     session["otp"] =code
@@ -1008,7 +1085,7 @@ def send_code(to_email):
     msg["Message-ID"] = make_msgid()
     msg["Date"] = formatdate(localtime=True)
     
-    msg.set_content(f" Your code is {code}. IT expires in 60 sec")
+    msg.set_content(f" Your code is {code}. IT expires in 80 sec")
     
     
     with smtplib.SMTP_SSL("smtp.gmail.com",465,timeout=60) as s:
@@ -1037,9 +1114,8 @@ def new_account():
                 flash("Enter a valid email address", "error")
                 return redirect(url_for("new_account"))
                 
-            
-            if len(password) <6:
-                flash("Password must be at least 6 characters long","error")
+            if len(password) <8:
+                flash("Password must be at least 8 characters long","error")
                 return redirect(url_for("new_account"))
             
             cursor.execute("select count(*) from useraccount where username = ? limit 1",(gmail,))
@@ -1072,31 +1148,54 @@ def new_account():
 @app.route("/verification")
 def verification():
     if "pending_email" not in session:
+        print(session["pending_email"])
         return redirect(url_for('new_account'))
-    return render_template("verif.html",email =session["pending_email"])
+    gmail = session["pending_email"]
+    con = sqlite3.connect(DB)
+    cursor = con.cursor()
+    cursor.execute("select count(*) from useraccount where username = ? limit 1",(gmail,))
+    data = cursor.fetchone()
+    new_data = data[0]
+    cursor.close()
+    con.close()
+    return render_template("verif.html",email =session["pending_email"],new_data=new_data)
+
 
 @app.route("/getverification",methods =["GET","POST"])
 def verify():
     if "pending_email" not in session:
         return redirect(url_for('new_account'))
     
-    if time.time() - session.get("otp_time",0)>120:
+    if time.time() - session.get("otp_time",0)>80:
         flash("Code expired. Please sign up again.", "error")
         return redirect(url_for('new_account'))
     
     session["otp_tries"] = session.get("otp_tries",0)+1
-    if session["otp_tries"] >5:
+    if session["otp_tries"] >3:
         flash("Too many attempts. Please sign up again.", "error")
         return redirect(url_for('new_account'))
     
     con = sqlite3.connect(DB)
     cursor = con.cursor()
     if request.form.get("code", "").strip() != session.get("otp"):
-        flash("Wrong code", "error")
+        flash("Wrong code please try again", "error")
         return redirect(url_for("verification"))
     try:
-       cursor.execute("insert into useraccount (username,passwords,optcode) values(?,?,?)",   (session["pending_email"], session["pending_pass"],session["otp"]))       
-       con.commit()
+        passwords = session["pending_pass"]
+        gmail = session["pending_email"]
+        hash_pass = generate_password_hash(passwords)
+        cursor.execute("select count(*) from useraccount where username = ? limit 1",(gmail,))
+        data = cursor.fetchone()[0]
+        if data == 1:
+            cursor.execute("update useraccount set passwords=? where username = ?",(hash_pass,gmail))
+            con.commit()
+            flash("New password is created successfully ! ","success")
+            for k in ("otp", "otp_time", "otp_tries", "pending_email", "pending_pass"):
+                    session.pop(k, None) 
+            return redirect(url_for("login"))
+        cursor.execute("insert into useraccount (username,passwords,optcode) values(?,?,?)",   (session ["pending_email"],hash_pass,session["otp"]))       
+        con.commit()
+        flash("New account is created successfully ! ","success")
          
     finally:
         cursor.close()

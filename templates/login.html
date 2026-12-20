@@ -34,6 +34,13 @@
             {{message}}
           </div>
             {% endif %}
+          {% if category =="success" %}
+        
+          <div class=" text-[15px] text-green-700 flex items-center justify-center gap-3  ">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{message}}
+          </div>
+            {% endif %}
         {% endfor %}
         {% endwith %}
          <div class="mt-4 flex items-center gap-3">

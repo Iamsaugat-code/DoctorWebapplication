@@ -64,7 +64,11 @@
             </div>
           </div>
             <div class="flex items-center justify-center">
-            <button class="mt-10 px-8 py-3 rounded-2xl bg-red-600 hover:bg-red-700 shadow-2xl text-white font-semibold flex items-center justify-center gap-3"><i class="fa-solid fa-user-plus"></i> <span>create new account</span> <i class="fa-solid fa-arrow-right mt-1"></i> </button>
+              {% if new_data == 1 %}
+              <button class="mt-10 px-8 py-3 rounded-2xl bg-red-600 hover:bg-red-700 shadow-2xl text-white font-semibold flex items-center justify-center gap-3"><i class="fa-solid fa-user-plus"></i> <span>create new password</span> <i class="fa-solid fa-arrow-right mt-1"></i> </button>
+              {% else %}
+              <button class="mt-10 px-8 py-3 rounded-2xl bg-red-600 hover:bg-red-700 shadow-2xl text-white font-semibold flex items-center justify-center gap-3"><i class="fa-solid fa-user-plus"></i> <span>create new account</span> <i class="fa-solid fa-arrow-right mt-1"></i> </button>
+              {% endif %}
         </div>
      
        

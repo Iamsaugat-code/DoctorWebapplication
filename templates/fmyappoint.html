@@ -69,7 +69,7 @@
   <div class="p-9 ml-1 border shadow-md rounded-xl  bg-gradient-to-r from-[#EAF4FF] via-[#DCEEFF] to-[#C5E2FF]"
    style="background-image: linear-gradient(to right, #EAF4FF, #DCEEFF, #C5E2FF);">>
     <div class=" flex items-center gap-11">
-      <form action="/searchAppointment" method="post">
+      <form action="{{url_for('f_myappointment')}}" method="post">
         <div class="p-2 flex items-center justify-center gap-10">
           <div
             class="p-3 px-[15px] bg-white border-slate-400 border-[1px] rounded-[5px] flex items-center gap-2"
@@ -91,7 +91,7 @@
         </div>
       </form>
       <div class="p-2 pt-3 pl-[15px] flex items-center justify-center">
-        <form action="/order" method="post">
+        <form action="{{url_for('f_myappointment')}}" method="post">
         <select
           name="filter"
           id=""

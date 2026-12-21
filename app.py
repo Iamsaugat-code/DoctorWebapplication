@@ -306,7 +306,7 @@ def add_doctor():
             
             con = sqlite3.connect(DB)
             cursor = con.cursor()
-            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specailist LIKE ? ",(pattern,pattern))
+            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specalist LIKE ? ",(pattern,pattern))
             data = cursor.fetchall()
             
             doctor=[]
@@ -1209,6 +1209,65 @@ def verify():
 
 ### show all data  relate doctor ....
 
+@app.route("/userfind",methods =["GET","POST"])
+def showing():
+    if "username" in session:
+        return redirect(url_for("showing"))
+    con = sqlite3.connect(DB)
+    cursor = con.cursor()
+    try:
+        cursor.execute("select * from doctorlist;")
+        data = cursor.fetchall()
+        doctorlist =[]
+        for i in data:
+            img = base64.b64encode(i[1]).decode('utf-8') if i[1] else ''
+            doctorlist.append({
+                'id':i[0],
+                'image':img,
+                'imagetype':i[2],
+                'name':i[3],
+                'specalist':i[4],
+                'year':i[5],
+                'rating':i[6],
+                'fees':i[7],
+                'status':i[8]
+            })
+        
+        if request.method =="POST":
+            input_data = request.form.get("input")
+            pattern = "%"+input_data+"%"
+            
+            con = sqlite3.connect(DB)
+            cursor = con.cursor()
+            cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specalist LIKE ? ",(pattern,pattern))
+            data = cursor.fetchall()
+            
+            doctor=[]
+            for i in data:
+                img = base64.b64encode(i[1]).decode('utf-8') if i[1] else ''
+                doctor.append(
+                    {
+                        'id':i[0],
+                        'image':img,
+                        'imagetype':i[2],
+                        'name':i[3],
+                        'specalist':i[4],
+                        'year':i[5],
+                        'rating':i[6],
+                        'fees':i[7],
+                        'status':i[8]
+                    }
+                )
+            
+            return render_template('ffindoctor.html',results=doctor)
+
+             
+    finally:
+        cursor.close()
+        con.close()
+    
+    return render_template('ffindoctor.html',results=doctorlist)
+
 @app.route("/finddoctor",methods =["GET","POST"])
 def show():
     if "username" not in session:
@@ -1241,8 +1300,6 @@ def show():
             cursor = con.cursor()
             cursor.execute("SELECT * FROM doctorlist WHERE name like ? OR specalist LIKE ? ",(pattern,pattern))
             data = cursor.fetchall()
-            cursor.close()
-            con.close()
             
             doctor=[]
             for i in data:
@@ -1468,7 +1525,7 @@ def show_Appoint():
         if request.method =='POST':
                 input = request.form.get("input","").strip()
                 pattern ="%"+input+"%"
-                cursor.execute("select * from book_appointment where (doctor_name like ? or fullname like ?) and TIMESTAMP(booking_data, booking_time) BETWEEN NOW() - INTERVAL 24 HOUR AND NOW() ",    (pattern,pattern))
+                cursor.execute("select * from book_appointment where (doctor_name like ? or fullname like ?) and datetime(booking_data || ' ' || booking_time) between datetime('now', '-24 hours', 'localtime') and datetime('now', 'localtime') ",    (pattern,pattern))
                 data = cursor.fetchall()
                 data_1 = []
                 for i in data:

@@ -14,7 +14,7 @@
 </head>
 <body>
      <div class="h-screen w-screen bg-cyan-300 flex items-center justify-center">
-       <form action="/newpassword" method="POST" class="w-[33%] py-[20px] px-[60px]  pb-[60px] bg-white border rounded-xl shadow-lg shadow-green-600">
+       <form action="{{url_for('newpassword')}}" method="POST" class="w-[33%] py-[20px] px-[60px]  pb-[60px] bg-white border rounded-xl shadow-lg shadow-green-600">
 
          <div class="p-[10px] pt-[10px] text-center">
           <div class="w-full flex items-center justify-center gap-3">
@@ -53,8 +53,8 @@
               </div>
               <div class="bg-white mt-2 px-3 py-2 border-[2px] border-slate-200 rounded-md flex items-center justify-center gap-1 {{ 'border-red-300' if feild_e=='gmail' else  'border-slate-200' }}">
               <input
-                type="gmail"
-                name="gmail"
+                type="text"
+                name="gmails"
                 required value="{{request.form.get('email','')}}"
                 placeholder="Enter the Gmail"
                 autocomplete="off"
@@ -87,7 +87,7 @@
               </div>
             </div>
               <div class="flex items-center justify-center">
-            <button class="mt-12 px-8 py-4 rounded-2xl bg-red-600 hover:bg-red-700 shadow-2xl text-white font-bold flex items-center justify-center gap-3"><i class="fa-solid fa-user-shield"></i> <span>send verification code</span> <i class="fa-solid fa-arrow-right mt-1"></i> </button>
+            <button class="mt-12 px-8 py-4 rounded-2xl bg-red-600 hover:bg-red-700 shadow-2xl text-white font-bold flex items-center justify-center gap-3" type="submit"><i class="fa-solid fa-user-shield"></i> <span>send verification code</span> <i class="fa-solid fa-arrow-right mt-1"></i> </button>
         </div>
 
        </form>

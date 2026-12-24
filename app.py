@@ -822,7 +822,7 @@ def newpassword():
     
     try:
         if request.method =='POST':
-            gmail = request.form.get("gmail","").strip()
+            gmail = request.form.get("gmails","").strip()
             password = request.form.get("password","").strip()
             harsh_code = generate_password_hash(password)
             
@@ -854,15 +854,16 @@ def newpassword():
             # cursor.execute("update useraccount set password=? where username = ?",(harsh_code,gmail))
             # con.commit()
             # flash("New password create successfully ! ","success")
+            print(gmail,password)
             session["pending_email"] = gmail
             session["pending_pass"]  = password
-            
+            # print(session["pending_email"],session["pending_pass"])
             try:
                 sends_code(gmail)
             except Exception as e:
                 flash("Could not sent email. Check and try again")
                 return redirect(url_for('newpassword'))                                                         
-            
+            # print(gmail,password)
             return redirect(url_for("verification"))
         
     except mysql.connector.Error as e :

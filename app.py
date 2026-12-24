@@ -1211,8 +1211,6 @@ def verify():
 
 @app.route("/userfind",methods =["GET","POST"])
 def showing():
-    if "username" in session:
-        return redirect(url_for("showing"))
     con = sqlite3.connect(DB)
     cursor = con.cursor()
     try:
